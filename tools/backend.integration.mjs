@@ -339,7 +339,7 @@ try{
  const deniedApplicant=client('dealer');await deniedApplicant.call('session');assert.equal((await deniedApplicant.call('login',{email:application.email,password:application.password})).status,401);
  const confirmation=(await mails()).filter(m=>m.type==='dealer_email_confirmation'&&m.to===application.email).at(-1);
  assert.match(confirmation.subject,/Confirmer/);const token=confirmation.body.match(/token=([a-f0-9]{64})/)[1];
- const verification=client('dealer');await verification.page('dealer-confirm&token='+token);const verificationForm=await verification.page('dealer-confirm');assert.match(verificationForm.text,/Confirmer votre adresse/);
+ const verification=client();const verifyRedirect=await verification.page('dealer-confirm&token='+token);assert.match(verifyRedirect.headers.get('set-cookie'),/__Host-smartdock_dealer_test=/);const verificationForm=await verification.page('dealer-confirm');assert.match(verificationForm.text,/Confirmer votre adresse/);assert.match(verificationForm.text,/<html lang="fr">/);
  assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===received.id).status,'email_pending','GET does not verify');
  const verified=await verification.page('dealer-confirm',{csrf:verificationForm.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1]});assert.equal(verified.status,200);assert.match(verified.text,/Adresse e-mail confirmée/);
  const pending=(await admin.call('admin')).body.requests.find(r=>r.id===received.id);assert.equal(pending.status,'pending');

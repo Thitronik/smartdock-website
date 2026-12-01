@@ -23,3 +23,13 @@ Beim Live-Abbild keine importierten Versandaufträge, Sitzungen oder Einladungst
 ## Prüfung
 
 Die Node-Regressionen und beide Vorschau-Builds wurden lokal geprüft. Backend-Integration läuft mit einer isolierten MariaDB in GitHub Actions. Sie umfasst Pflichtfelder/Zustimmung, E-Mail-Bestätigung, ausstehende Adminfreigabe, Anmeldung nach Freigabe und unveränderte Bestandskennwörter bei Wiederholungsanfragen. Installation und veröffentlichter Versandtest werden im PR ergänzt.
+
+## Installierter Teststand
+
+Am 01.12. wurden die Live-Datenbank und die bisherige Testdatenbank als SQL gesichert. Die 17 aktiven Tabellen aus Live wurden auf `smartda_test` übernommen. Die ursprünglichen Testtabellen bleiben unter `before_20261201_sd_*` zur Rücknahme erhalten. Die aktiven Tabellen für Sitzungen, Benutzer-/Newslettertokens, Einladungen und Versandaufträge wurden leer übernommen. Anschließend wurde Migration 009 erfolgreich einmalig auf `smartda_test.sd_dealer_access_requests` ausgeführt. Live-Schema und Live-Dateien wurden dabei nicht verändert.
+
+Die Website-Dateien und das abgeglichene PHP-Backend sind unter `test.smartdock.de` installiert. Der interne Empfänger für neue Händleranfragen ist dort auftragsgemäß `smartdock@thitronik.de`. Die bisherige übrige Testkonfiguration wurde erhalten. Die öffentliche Testseite bleibt wie zuvor ohne zusätzlichen Zugangsschutz erreichbar; sie enthält `noindex`. Der Nutzer hat ausdrücklich gebeten, diesen Zugriffsschutz in dieser Runde nicht zu ändern.
+
+Veröffentlichte Formulare wurden in allen fünf Sprachen gelesen, das 390-Pixel-Layout ist einspaltig und ohne horizontalen Überlauf. Die PHP-Sicherheits-/Preisprüfungen und der vollständige Datenbank-Integrationstest sind in GitHub erfolgreich. Beim Test gegen die veröffentlichte API wurde eine unvollständige Anfrage mit 400 abgewiesen, eine markierte fiktive Anfrage gespeichert und eine Anmeldung vor Bestätigung/Freigabe mit 401 abgewiesen. Händlernummer und Zustimmungsversion/-zeit sind gespeichert; optionale leere Angaben sind NULL. Die Outbox zeigt für die interne Adminbenachrichtigung `sent` an den vorgesehenen Empfänger. Dies bestätigt die Übergabe an den Mailserver; der Postfacheingang wurde nicht eingesehen. Die fiktive Empfängeradresse ist nicht zustellbar.
+
+PR 73 ist nach erfolgreichen Prüfungen in staging übernommen. Die neue Anfrage bleibt für die gemeinsame Sichtprüfung im Testbestand. Der Nutzer übernimmt die abschließende Prüfung der angemeldeten Adminansicht. Die Produktivübernahme folgt nach seiner Abnahme mit einer additiven Migration und Codeübernahme, damit zwischenzeitliche Live-Daten erhalten bleiben.
