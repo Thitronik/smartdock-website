@@ -247,7 +247,7 @@ try{
  const reinviteMail=(await mails()).filter(m=>m.type==='dealer_invitation'&&m.to===extraEmail).at(-1);
  const reinvited=client('dealer');await reinvited.page('dealer-invitation&token='+reinviteMail.body.match(/token=([a-f0-9]{64})/)[1]);const reinviteForm=await reinvited.page('dealer-invitation');
  const welcome=await reinvited.page('dealer-invitation',{csrf:reinviteForm.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1],email:extraEmail,password:setup.password,position:'',phone:''});
- assert.equal(welcome.status,200);assert.match(welcome.text,/Willkommen im Händlerbereich/);assert.doesNotMatch(welcome.text,/href="\/(admin|haendlerbereich)\//);assert.doesNotMatch(welcome.text,/zuerst im Adminbereich/);
+ assert.equal(welcome.status,200);assert.match(welcome.text,/Willkommen im Händlerbereich/);assert.doesNotMatch(welcome.text,/href="\/admin\//);assert.match(welcome.text,/Weiter zum Händlerbereich-Login/);assert.match(welcome.text,/5 Sekunden/);assert.doesNotMatch(welcome.text,/zuerst im Adminbereich/);
  assert.equal((await admin.call('admin')).body.memberships.find(m=>m.email===extraEmail).user_id,extraMembership.user_id,'Reinvitation preserves the account');
  // The same email has distinct admin and dealer identities, passwords and sessions.
  const staffId=(await admin.call('admin')).body.staffManagement.accounts.find(a=>a.email===staffInput.email).id;
