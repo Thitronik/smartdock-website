@@ -7,7 +7,7 @@
 /* Author grid rules must not override the authenticated view's hidden state. */
 .sd-dealer-portal [hidden]{display:none!important}
 
-.sd-dealer-portal .columns{grid-template-columns:minmax(0,620px);justify-content:center}.sd-dealer-portal>.dealer-preview+button{display:block;margin:32px auto}.sd-dealer-portal [hidden]{display:none!important}
+.sd-dealer-portal .columns{grid-template-columns:minmax(0,1fr);width:100%;max-width:620px;margin-inline:auto;justify-content:center}.sd-dealer-portal>.dealer-preview+button{display:block;margin:32px auto}.sd-dealer-portal [hidden]{display:none!important}
 
 /* Center the label itself; keep the arrow at a fixed distance to its left. */
 .sd-dealer-portal .tile h3{display:flex;align-items:center;justify-content:center;min-height:64px;padding:16px 40px;box-sizing:border-box;text-align:center}.sd-dealer-portal .tile h3 span{position:relative;display:inline-block}.sd-dealer-portal .tile h3::before{content:none}.sd-dealer-portal .tile h3 span::before{content:"↗";position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);color:hsl(var(--primary));font-weight:400}
@@ -19,7 +19,7 @@
 .sd-dealer-portal #result.dealer-company-card{position:relative;padding-inline:164px}.sd-dealer-portal .dealer-logout{position:absolute;top:50%;right:16px;margin:0;transform:translateY(-50%)}
 @media(max-width:640px){.sd-dealer-portal #result.dealer-company-card{flex-direction:column;gap:20px;padding:32px 24px}.sd-dealer-portal .dealer-logout{position:static;transform:none}}
 
-#portal .dealer-registration{max-width:920px;margin:28px auto;text-align:left}
+#portal .dealer-registration{width:100%;max-width:620px;box-sizing:border-box;margin:28px auto;text-align:left}
 #portal .dealer-registration>summary{cursor:pointer;color:#bceb02;font-weight:600;text-align:center;padding:12px}
 #portal .dealer-registration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 #portal .dealer-registration-grid input,#portal .dealer-registration-grid select{width:100%;min-width:0;box-sizing:border-box}
@@ -29,4 +29,4 @@
 #portal .registration-status{overflow-wrap:anywhere}
 #portal .registration-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
 #portal:has(.columns[hidden]) .dealer-registration{display:none}
-@media(max-width:600px){#portal .dealer-registration-grid{grid-template-columns:1fr}#portal .dealer-registration{padding:20px}}
+@media(max-width:600px){#portal .dealer-registration-grid{grid-template-columns:1fr}#portal .columns>.card,#portal .dealer-registration{padding:20px}#portal .dealer-registration>summary{overflow-wrap:anywhere}}
