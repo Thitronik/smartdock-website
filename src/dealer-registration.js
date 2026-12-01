@@ -12,11 +12,13 @@ export async function mountDealerRegistration(root, language) {
   const t = (content.items.find(item => item.language === language) || content.items[0]).labels;
   const region = new Intl.DisplayNames([language], {type:'region'});
   const fields = [
-    ['company',1,'organization',254], ['dealer_number',2,'off',100], ['vat_id',3,'off',100],
+    ['company',1,'organization',254], ['dealer_number',2,'off',100],
+    ['last_name',11,'family-name',200], ['first_name',26,'given-name',200],
     ['street',4,'address-line1',200], ['house_number',5,'address-line2',50],
     ['postal_code',6,'postal-code',32], ['city',7,'address-level2',200],
-    ['country',8,'country',2], ['phone',9,'tel',100], ['email',10,'email',254],
-    ['contact_name',11,'name',200], ['password',12,'new-password',72], ['repeat',13,'new-password',72],
+    ['country',8,'country',2], ['vat_id',3,'off',100],
+    ['phone',9,'tel',100], ['email',10,'email',254],
+    ['password',12,'new-password',72], ['repeat',13,'new-password',72],
   ];
   const section = document.createElement('details');
   section.className = 'card dealer-registration';

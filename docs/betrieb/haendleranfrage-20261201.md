@@ -41,3 +41,7 @@ Login und Händleranfrage sind auf maximal 620 Pixel begrenzt und zentriert. Auf
 ## Länder-Dropdown
 
 Die Händleranfrage verwendet einen dunklen, tastaturbedienbaren Combobox-Picker in den Farben des Konfigurators (Popover #1f2228, helle Schrift, 14-Pixel-Rundung). Die gewählte Option ist grün mit Häkchen markiert. Der native Select bleibt für Formularwert und Pflichtfeldprüfung erhalten. Geprüft: Auswahl Deutschland über Pfeiltasten/Enter übernimmt DE; Escape schließt, ohne die Auswahl zu ändern. Bei 390 Pixeln kein horizontaler Überlauf. Keine externe Bibliothek oder Änderung der Länderquelle.
+
+## Getrennte Kontaktnamen
+
+Unter Firma und Händlernummer folgen Name (Nachname) und Vorname als getrennte Pflichtfelder. USt-ID bleibt optional und folgt direkt auf Land. Alle fünf Sprachen sind angepasst. Die API schreibt beide Namen getrennt in Benutzer und Anfrage; die Adminbenachrichtigung enthält ebenfalls beide Angaben. Bestehende Anfragen bleiben unverändert, keine weitere Datenbankmigration nötig. Die Integration prüft beide Pflichtfelder und die gespeicherten Werte.

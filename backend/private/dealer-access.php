@@ -53,7 +53,7 @@ function dealer_confirmation_reminder(\PDO $db,array $config,array $staff,array 
 }
 function dealer_request_values(array $data): array {
     $v=[];
-    foreach(['company'=>254,'dealer_number'=>100,'vat_id'=>100,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>8,'phone'=>100,'contact_name'=>200] as $key=>$max) {
+    foreach(['company'=>254,'dealer_number'=>100,'vat_id'=>100,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>8,'phone'=>100,'first_name'=>200,'last_name'=>200] as $key=>$max) {
         $v[$key]=access_field($data,$key,$max,!in_array($key,['vat_id','phone'],true));
     }
     $v['email']=normalized_email(access_field($data,'email',254));
@@ -83,13 +83,13 @@ function dealer_request(\PDO $db,array $config,array $data): never {
             }
             $db->commit();dispatch_mail($db,$config);reply(200,$response);
         }
-        $q=$db->prepare("INSERT INTO sd_users(first_name,last_name,email,email_normalized,password_hash,password_set_at,login_realm) VALUES(?,'',?,?,?,UTC_TIMESTAMP(6),'dealer')");
-        $q->execute([$v['contact_name'],$email,$email,password_hash($data['password'],PASSWORD_DEFAULT)]);$userId=(int)$db->lastInsertId();
-        $q=$db->prepare("INSERT INTO sd_dealer_access_requests(user_id,first_name,last_name,company_name,street,house_number,postal_code,city,country,phone,language,privacy_version,dealer_number,vat_id,contact_name,terms_version,terms_accepted_at) VALUES(?,?,'',?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6))");
-        $q->execute([$userId,$v['contact_name'],$v['company'],$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country'],$v['phone']?:null,$v['language'],'dealer-access-2026-12-01',$v['dealer_number'],$v['vat_id']?:null,$v['contact_name'],'dealer-terms-2026-12-01']);$requestId=(int)$db->lastInsertId();
+        $q=$db->prepare("INSERT INTO sd_users(first_name,last_name,email,email_normalized,password_hash,password_set_at,login_realm) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),'dealer')");
+        $q->execute([$v['first_name'],$v['last_name'],$email,$email,password_hash($data['password'],PASSWORD_DEFAULT)]);$userId=(int)$db->lastInsertId();
+        $q=$db->prepare("INSERT INTO sd_dealer_access_requests(user_id,first_name,last_name,company_name,street,house_number,postal_code,city,country,phone,language,privacy_version,dealer_number,vat_id,contact_name,terms_version,terms_accepted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?,UTC_TIMESTAMP(6))");
+        $q->execute([$userId,$v['first_name'],$v['last_name'],$v['company'],$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country'],$v['phone']?:null,$v['language'],'dealer-access-2026-12-01',$v['dealer_number'],$v['vat_id']?:null,'dealer-terms-2026-12-01']);$requestId=(int)$db->lastInsertId();
         queue_dealer_confirmation($db,$config,['id'=>$userId,'email'=>$email],$requestId);
         $recipient=$config['dealer_approval_email']??'';if($recipient==='')throw new \RuntimeException('Approval recipient unavailable.');
-        $lines=["Eine neue Anfrage für den SMARTDOCK Händlerbereich ist eingegangen.","","Firma: ".$v['company'],"Händlernummer: ".$v['dealer_number'],"Ansprechpartner: ".$v['contact_name'],"E-Mail: ".$email,"USt-ID: ".$v['vat_id'],"Anschrift: ".$v['street'].' '.$v['house_number'].', '.$v['postal_code'].' '.$v['city'].', '.$v['country'],"Telefon: ".$v['phone'],"","Bitte melde dich im Adminbereich an und prüfe vor der Freigabe, ob die angegebene Händlernummer zur Firma gehört. Die E-Mail-Adresse muss ebenfalls bestätigt sein.",$config['origin'].'/admin/?bereich=dealer-data#dealer-requests'];
+        $lines=["Eine neue Anfrage für den SMARTDOCK Händlerbereich ist eingegangen.","","Firma: ".$v['company'],"Händlernummer: ".$v['dealer_number'],"Name: ".$v['last_name'],"Vorname: ".$v['first_name'],"E-Mail: ".$email,"USt-ID: ".$v['vat_id'],"Anschrift: ".$v['street'].' '.$v['house_number'].', '.$v['postal_code'].' '.$v['city'].', '.$v['country'],"Telefon: ".$v['phone'],"","Bitte melde dich im Adminbereich an und prüfe vor der Freigabe, ob die angegebene Händlernummer zur Firma gehört. Die E-Mail-Adresse muss ebenfalls bestätigt sein.",$config['origin'].'/admin/?bereich=dealer-data#dealer-requests'];
         queue_mail($db,$config,'dealer_approval_notification',$recipient,'SMARTDOCK: Neue Händlerbereich-Anfrage – Händlernummer prüfen',implode("\n",$lines),'dealer-request-received-'.$requestId,$userId);
         $db->commit();
     }catch(\PDOException $error){if($db->inTransaction())$db->rollBack();if($error->getCode()!=='23000')throw $error;reply(200,$response);}

@@ -14,7 +14,7 @@
         "Land",
         "Telefonnummer (optional)",
         "E-Mail-Adresse",
-        "Ansprechpartner",
+        "Name",
         "Passwort",
         "Passwort wiederholen",
         "Anfrage senden",
@@ -28,7 +28,8 @@
         "Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.",
         "Bitte prüfe die Pflichtfelder und akzeptiere die Nutzungsbedingungen.",
         "Zugang für SMARTDOCK Händler. Bitte trage die bei Thitronik hinterlegte Händlernummer ein.",
-        "Diese Vorschau versendet keine Anfrage. Öffne zum Testen die Hetzner-Testseite."
+        "Diese Vorschau versendet keine Anfrage. Öffne zum Testen die Hetzner-Testseite.",
+        "Vorname"
       ],
       "terms": [
         [
@@ -71,7 +72,7 @@
         "Country",
         "Phone number (optional)",
         "Email address",
-        "Contact person",
+        "Last name",
         "Password",
         "Repeat password",
         "Send request",
@@ -85,7 +86,8 @@
         "Your request could not be sent. Please try again.",
         "Please check the required fields and accept the terms of use.",
         "Access for SMARTDOCK dealers. Please enter the dealer number registered with Thitronik.",
-        "This preview does not send requests. Use the Hetzner test website to test the form."
+        "This preview does not send requests. Use the Hetzner test website to test the form.",
+        "First name"
       ],
       "terms": [
         [
@@ -128,7 +130,7 @@
         "Pays",
         "Téléphone (facultatif)",
         "Adresse e-mail",
-        "Personne à contacter",
+        "Nom",
         "Mot de passe",
         "Confirmer le mot de passe",
         "Envoyer la demande",
@@ -142,7 +144,8 @@
         "Votre demande n’a pas pu être envoyée. Veuillez réessayer.",
         "Veuillez vérifier les champs obligatoires et accepter les conditions d’utilisation.",
         "Accès réservé aux revendeurs SMARTDOCK. Veuillez indiquer votre numéro de revendeur enregistré auprès de Thitronik.",
-        "Cet aperçu n’envoie aucune demande. Utilisez le site de test Hetzner pour tester le formulaire."
+        "Cet aperçu n’envoie aucune demande. Utilisez le site de test Hetzner pour tester le formulaire.",
+        "Prénom"
       ],
       "terms": [
         [
@@ -185,7 +188,7 @@
         "Land",
         "Telefoonnummer (optioneel)",
         "E-mailadres",
-        "Contactpersoon",
+        "Achternaam",
         "Wachtwoord",
         "Wachtwoord herhalen",
         "Aanvraag versturen",
@@ -199,7 +202,8 @@
         "Je aanvraag kon niet worden verstuurd. Probeer het opnieuw.",
         "Controleer de verplichte velden en accepteer de gebruiksvoorwaarden.",
         "Toegang voor SMARTDOCK-dealers. Vul het bij Thitronik geregistreerde dealernummer in.",
-        "Dit voorbeeld verstuurt geen aanvragen. Gebruik de Hetzner-testwebsite om het formulier te testen."
+        "Dit voorbeeld verstuurt geen aanvragen. Gebruik de Hetzner-testwebsite om het formulier te testen.",
+        "Voornaam"
       ],
       "terms": [
         [
@@ -242,7 +246,7 @@
         "País",
         "Teléfono (opcional)",
         "Correo electrónico",
-        "Persona de contacto",
+        "Apellidos",
         "Contraseña",
         "Repetir contraseña",
         "Enviar solicitud",
@@ -256,7 +260,8 @@
         "No se ha podido enviar la solicitud. Inténtalo de nuevo.",
         "Comprueba los campos obligatorios y acepta las condiciones de uso.",
         "Acceso para distribuidores SMARTDOCK. Introduce el número de distribuidor registrado en Thitronik.",
-        "Esta vista previa no envía solicitudes. Utiliza el sitio de pruebas de Hetzner para probar el formulario."
+        "Esta vista previa no envía solicitudes. Utiliza el sitio de pruebas de Hetzner para probar el formulario.",
+        "Nombre"
       ],
       "terms": [
         [

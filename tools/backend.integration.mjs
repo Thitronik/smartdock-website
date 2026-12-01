@@ -328,14 +328,14 @@ try{
  assert.equal((await companyReturn.page('dealer-invitation',{csrf:companyForm.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1],email:'dealer@example.invalid',password:'FictionalPassword-OnlyForCI!',position:'Service',phone:'123'})).status,200);
  assert.equal((await admin.call('admin')).body.memberships.find(m=>m.email==='dealer@example.invalid').status,'approved');
  const applicant=client('dealer');await applicant.call('session');
- const application={company:'Registration CI',dealer_number:'THI-12345',vat_id:'',street:'Example Street',house_number:'5',postal_code:'24340',city:'Example City',country:'DE',phone:'',email:'application@example.invalid',contact_name:'Example Contact',password:'Fictional-Applicant-Password!',repeat:'Fictional-Applicant-Password!',terms:true,terms_version:'dealer-terms-2026-12-01',language:'fr'};
+ const application={company:'Registration CI',dealer_number:'THI-12345',vat_id:'',street:'Example Street',house_number:'5',postal_code:'24340',city:'Example City',country:'DE',phone:'',email:'application@example.invalid',first_name:'Example',last_name:'Contact',password:'Fictional-Applicant-Password!',repeat:'Fictional-Applicant-Password!',terms:true,terms_version:'dealer-terms-2026-12-01',language:'fr'};
  const invalidApplicant=client('dealer');await invalidApplicant.call('session');
- for(const field of ['dealer_number','contact_name','terms','repeat'])assert.equal((await invalidApplicant.call('dealer-request',{...application,[field]:field==='terms'?false:''})).status,400);
+ for(const field of ['dealer_number','first_name','last_name','terms','repeat'])assert.equal((await invalidApplicant.call('dealer-request',{...application,[field]:field==='terms'?false:''})).status,400);
  assert.equal((await invalidApplicant.call('dealer-request',{...application,country:'INVALID'})).status,400);
  assert.equal((await applicant.call('dealer-request',application)).status,200);
  const received=(await admin.call('admin')).body.requests.find(r=>r.email===application.email);
- assert.equal(received.status,'email_pending');assert.equal(received.dealer_number,application.dealer_number);assert.equal(received.vat_id,null);assert.equal(received.terms_version,application.terms_version);
- assert.ok((await mails()).some(m=>m.type==='dealer_approval_notification'&&m.body.includes(application.dealer_number)&&m.body.includes('/admin/?bereich=dealer-data#dealer-requests')));
+ assert.equal(received.first_name,application.first_name);assert.equal(received.last_name,application.last_name);assert.equal(received.status,'email_pending');assert.equal(received.dealer_number,application.dealer_number);assert.equal(received.vat_id,null);assert.equal(received.terms_version,application.terms_version);
+ assert.ok((await mails()).some(m=>m.type==='dealer_approval_notification'&&m.body.includes(application.dealer_number)&&m.body.includes('Name: '+application.last_name)&&m.body.includes('Vorname: '+application.first_name)&&m.body.includes('/admin/?bereich=dealer-data#dealer-requests')));
  const deniedApplicant=client('dealer');await deniedApplicant.call('session');assert.equal((await deniedApplicant.call('login',{email:application.email,password:application.password})).status,401);
  const confirmation=(await mails()).filter(m=>m.type==='dealer_email_confirmation'&&m.to===application.email).at(-1);
  assert.match(confirmation.subject,/Confirmer/);const token=confirmation.body.match(/token=([a-f0-9]{64})/)[1];
