@@ -37,3 +37,7 @@ PR 73 ist nach erfolgreichen Prüfungen in staging übernommen. Die neue Anfrage
 ## Gleiche Formularbreiten
 
 Login und Händleranfrage sind auf maximal 620 Pixel begrenzt und zentriert. Auf kleinen Bildschirmen nutzen beide dieselbe verfügbare Breite und denselben Innenabstand. Lokal geprüft: Desktop beide 620 Pixel; bei 390 Pixeln Viewport beide 342 Pixel, aufgeklapptes Anfrageformular einspaltig, Dokumentbreite 390 Pixel.
+
+## Länder-Dropdown
+
+Die Händleranfrage verwendet einen dunklen, tastaturbedienbaren Combobox-Picker in den Farben des Konfigurators (Popover #1f2228, helle Schrift, 14-Pixel-Rundung). Die gewählte Option ist grün mit Häkchen markiert. Der native Select bleibt für Formularwert und Pflichtfeldprüfung erhalten. Geprüft: Auswahl Deutschland über Pfeiltasten/Enter übernimmt DE; Escape schließt, ohne die Auswahl zu ändern. Bei 390 Pixeln kein horizontaler Überlauf. Keine externe Bibliothek oder Änderung der Länderquelle.
