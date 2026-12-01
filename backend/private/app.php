@@ -42,7 +42,7 @@ function run(array $config): never {
     ini_set('session.gc_maxlifetime', '28800');
     session_save_path($config['session_directory']);
     $action = (string)($_GET['action'] ?? 'session');
-    $dealerPortal=($_GET['portal']??'')==='dealer'||in_array($action,['dealer-invitation','dealer-password'],true);
+    $dealerPortal=($_GET['portal']??'')==='dealer'||in_array($action,['dealer-invitation','dealer-password','dealer-confirm'],true);
     $testEnvironment=parse_url($config['origin'],PHP_URL_HOST)==='test.smartdock.de';
     session_name($dealerPortal?($testEnvironment?'__Host-smartdock_dealer_test':'__Host-smartdock_dealer'):($testEnvironment?'__Host-smartdock_test':'__Host-smartdock'));
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);
@@ -85,7 +85,7 @@ function run(array $config): never {
     $user = current_user($db, $config);
     if ($action === 'session') {$_SESSION['public_form_started']??=time();reply(200, ['csrf' => $_SESSION['csrf'], 'user' => $user ? public_user($user) : null]);}
     if ($action === 'login') login($db, $config, $data, $dealerPortal);
-    if ($action === 'dealer-request') reply(410,['error'=>'Händlerzugänge werden ausschließlich per Einladung vergeben.']);
+    if ($action === 'dealer-request') dealer_request($db,$config,$data);
     if ($action === 'password-request') dealer_password_request($db,$config,$data);
     if ($action === 'newsletter-request') newsletter_request($db,$config,$data);
     if ($action === 'contact-request') public_inquiry($db,$config,$data,'contact');

@@ -81,6 +81,10 @@ function safeOutputName(name) {
   }
 }
 
+export function retiredShopRoute(route) {
+  return /\/(?:agb(?:-en)?|terms|cgv|algemene-voorwaarden|terminos|widerrufsbelehrung(?:-en)?|right-of-withdrawal|droit-de-retractation|herroepingsrecht|desistimiento|versandbedingungen(?:-en)?|shipping|livraison|verzending|envios)\/$/.test(route);
+}
+
 export async function createOutput(base = '', {production=false} = {}) {
   validateBase(base);
   const files = new Map();
@@ -92,6 +96,7 @@ export async function createOutput(base = '', {production=false} = {}) {
   for (const directory of ['public', 'vendor/website']) {
     for (const [name, bytes] of await readTree(path.join(ROOT, directory))) add(name, bytes);
   }
+  for (const [name,bytes] of await readTree(path.join(ROOT,'vendor/pdfjs'))) add('assets/pdfjs/'+name,bytes);
   // Kleine lesbare Ergänzung zum übernommenen Position-Hold-Stylesheet.
   files.set('assets/positionhold.css', Buffer.concat([files.get('assets/positionhold.css'), Buffer.from('\n'), await readFile(path.join(ROOT, 'src/positionhold-motion.css'))]));
   for (const [name, bytes] of await readTree(path.join(ROOT, 'content'))) {
@@ -100,10 +105,20 @@ export async function createOutput(base = '', {production=false} = {}) {
     if (!Array.isArray(parsed.items)) throw new Error('Datensatz ohne items: ' + name);
     add('data/' + name, bytes);
   }
-  for (const name of ['dealer-link.js', 'dealer-portal.js', 'dealer-server.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
+  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-registration.js', 'dealer-server.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
   add('admin/index.html', await readFile(path.join(ROOT, 'src/admin-portal.html')));
   const dealerShell = await readFile(path.join(ROOT, 'src/dealer-portal.html'), 'utf8');
   for (const lang of ['de', 'en', 'fr', 'nl', 'es']) add((lang === 'de' ? '' : lang + '/') + 'haendlerbereich/index.html', dealerShell.replaceAll('%%LANG%%', lang));
+  const countryData = JSON.parse(await readFile(path.join(ROOT, 'backend/private/configuration-countries.json'), 'utf8'));
+  add('data/dealer-countries.json', JSON.stringify({items:[...new Set(Object.values(countryData).map(country => country.code))].map(code => ({code}))}));
+  const registration = JSON.parse(await readFile(path.join(ROOT, 'content/dealer-registration.json'), 'utf8'));
+  const htmlEscape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  for (const item of registration.items) {
+    const prefix = item.language === 'de' ? '' : item.language + '/';
+    const title = htmlEscape(item.labels[16]);
+    const terms = item.terms.map(([heading,text]) => `<section><h2>${htmlEscape(heading)}</h2><p>${htmlEscape(text)}</p></section>`).join('');
+    add(prefix + 'haendlerbereich/nutzungsbedingungen/index.html', `<!doctype html><html lang="${item.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} · SMARTDOCK</title><style>body{background:#191c20;color:#f5f5f5;font:17px/1.7 system-ui;margin:0}main{max-width:850px;margin:50px auto;padding:24px}h1{color:#bceb02}h2{font-size:1.2em;margin-top:2em}a{color:#bceb02}img{max-width:280px;width:70%}</style></head><body><main><p>SMARTDOCK · Thitronik GmbH</p><h1>${title}</h1>${terms}<p><a href="/${prefix}haendlerbereich/">${htmlEscape(item.labels[0])}</a></p><aside id="preview-note">TESTVORSCHAU</aside></main></body></html>`);
+  }
   add('preview.js', await readFile(path.join(ROOT, 'src/preview.js')));
   add('assets/module-allocation.js', await readFile(path.join(ROOT, 'src/module-allocation.js')));
   add('assets/pdf-pagination.js', await readFile(path.join(ROOT, 'src/pdf-pagination.js')));
@@ -127,12 +142,13 @@ export async function createOutput(base = '', {production=false} = {}) {
     for(const [name,bytes] of files){
       if(!name.endsWith('.html'))continue;
       let html=bytes.toString('utf8').replace(/<aside id="preview-note"[\s\S]*?<\/aside>/g,'').replace('body{padding-bottom:48px}','body{padding-bottom:0}');
-      if(!name.startsWith('admin/')&&!name.includes('haendlerbereich/'))html=html.replace('<meta name="robots" content="noindex,nofollow">','<meta name="robots" content="index,follow">');
+      if(retiredShopRoute('/'+name.replace(/index\.html$/, '')))html=html.replace('<meta name="robots" content="noindex,nofollow">','<meta name="robots" content="noindex,follow">');
+      else if(!name.startsWith('admin/')&&!name.includes('haendlerbereich/'))html=html.replace('<meta name="robots" content="noindex,nofollow">','<meta name="robots" content="index,follow">');
       html=html.replace('SMARTDOCK · Verwaltungsvorschau','SMARTDOCK · Administration');
       files.set(name,Buffer.from(html));
     }
     add('robots.txt','User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /haendlerbereich/\nSitemap: https://www.smartdock.de/sitemap.xml\n');
-    add('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>!r.path.includes('haendlerbereich')).map(r=>'<url><loc>https://www.smartdock.de'+r.path+'</loc></url>').join('')+'</urlset>');
+    add('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>!r.path.includes('haendlerbereich')&&!retiredShopRoute(r.path)).map(r=>'<url><loc>https://www.smartdock.de'+r.path+'</loc></url>').join('')+'</urlset>');
   }
   if (base) {
     for (const [name, bytes] of files) if (TEXT.test(name)) files.set(name, Buffer.from(adaptForBase(bytes.toString('utf8'), name, base)));

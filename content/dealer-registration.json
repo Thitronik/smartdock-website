@@ -1,0 +1,294 @@
+{
+  "items": [
+    {
+      "language": "de",
+      "labels": [
+        "Händlerzugang anfordern",
+        "Firma",
+        "Händlernummer",
+        "USt-ID (optional)",
+        "Straße",
+        "Hausnummer",
+        "PLZ",
+        "Stadt",
+        "Land",
+        "Telefonnummer (optional)",
+        "E-Mail-Adresse",
+        "Name",
+        "Passwort",
+        "Passwort wiederholen",
+        "Anfrage senden",
+        "Ich akzeptiere die",
+        "Nutzungsbedingungen",
+        "Bitte auswählen …",
+        "Verwende 12 bis 72 Zeichen für dein Passwort.",
+        "Bitte gib zweimal dasselbe Passwort ein.",
+        "Deine Anfrage wird gesendet …",
+        "Wenn eine neue Anfrage möglich ist, erhältst du eine E-Mail zur Bestätigung. Nach deiner Bestätigung prüfen wir deine Händlernummer und schalten deinen Zugang frei.",
+        "Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.",
+        "Bitte prüfe die Pflichtfelder und akzeptiere die Nutzungsbedingungen.",
+        "Zugang für SMARTDOCK Händler. Bitte trage die bei Thitronik hinterlegte Händlernummer ein.",
+        "Diese Vorschau versendet keine Anfrage. Öffne zum Testen die Hetzner-Testseite.",
+        "Vorname"
+      ],
+      "terms": [
+        [
+          "Anbieter und Zweck",
+          "Der SMARTDOCK Händlerbereich wird von der Thitronik GmbH, Finkenweg 9–15, 24340 Eckernförde, Deutschland, bereitgestellt. Kontakt: smartdock@thitronik.de. Er stellt freigeschalteten Händlern und deren berechtigten Mitarbeitern Informationen und Unterlagen zu SMARTDOCK zur Verfügung."
+        ],
+        [
+          "Anfrage und Freigabe",
+          "Gib vollständige und zutreffende Unternehmens- und Kontaktdaten sowie deine Händlernummer an. Nach der Bestätigung deiner E-Mail-Adresse prüft SMARTDOCK deine Anfrage und deine Händlernummer. Der Zugriff ist erst nach ausdrücklicher Freigabe möglich. Das Absenden der Anfrage begründet keinen Anspruch auf Freischaltung."
+        ],
+        [
+          "Persönlicher Zugang",
+          "Der Zugang ist persönlich. Halte dein Passwort geheim und gib deine Zugangsdaten nicht an Dritte weiter. Weitere Mitarbeiter benötigen einen eigenen, freigegebenen Zugang. Informiere SMARTDOCK, wenn sich deine Daten ändern, du das Unternehmen verlässt oder du einen Missbrauch deines Zugangs vermutest."
+        ],
+        [
+          "Verwendung der Inhalte",
+          "Nutze die bereitgestellten Inhalte im Rahmen deiner berechtigten geschäftlichen Tätigkeit als SMARTDOCK Händler. Beachte die jeweils angegebenen Nutzungsrechte. Eine öffentliche Weitergabe geschützter Unterlagen oder die Weitergabe an unberechtigte Dritte ist nur mit vorheriger Zustimmung von SMARTDOCK gestattet. Gesetzlich erlaubte Nutzungen bleiben zulässig."
+        ],
+        [
+          "Verfügbarkeit und Zugangssperre",
+          "Wartung, technische Störungen und Aktualisierungen können die Verfügbarkeit einschränken. SMARTDOCK kann Zugänge bei Missbrauch, unrichtigen Angaben oder Wegfall der Zugangsberechtigung sperren. Du kannst die Schließung deines Zugangs unter smartdock@thitronik.de anfordern."
+        ],
+        [
+          "Anfragen und Datenschutz",
+          "Die Einrichtung des Händlerzugangs und die Nutzung des Konfigurators lösen keine Warenbestellung aus. Konfigurationen dienen der unverbindlichen Angebotsvorbereitung. Für einen späteren Vertrag gelten die dafür gesondert vereinbarten Bedingungen. Informationen zur Verarbeitung personenbezogener Daten findest du in der Datenschutzerklärung der Website. Gesetzliche Rechte bleiben unberührt."
+        ]
+      ]
+    },
+    {
+      "language": "en",
+      "labels": [
+        "Request dealer access",
+        "Company",
+        "Dealer number",
+        "VAT ID (optional)",
+        "Street",
+        "House number",
+        "Postal code",
+        "City",
+        "Country",
+        "Phone number (optional)",
+        "Email address",
+        "Last name",
+        "Password",
+        "Repeat password",
+        "Send request",
+        "I accept the",
+        "Terms of use",
+        "Please select …",
+        "Use 12 to 72 characters for your password.",
+        "Please enter the same password twice.",
+        "Sending your request …",
+        "If a new request is possible, you will receive a confirmation email. Once confirmed, we will check your dealer number and approve your access.",
+        "Your request could not be sent. Please try again.",
+        "Please check the required fields and accept the terms of use.",
+        "Access for SMARTDOCK dealers. Please enter the dealer number registered with Thitronik.",
+        "This preview does not send requests. Use the Hetzner test website to test the form.",
+        "First name"
+      ],
+      "terms": [
+        [
+          "Provider and purpose",
+          "The SMARTDOCK dealer area is provided by Thitronik GmbH, Finkenweg 9–15, 24340 Eckernförde, Germany. Contact: smartdock@thitronik.de. It provides approved dealers and their authorised employees with information and documents about SMARTDOCK."
+        ],
+        [
+          "Application and approval",
+          "Provide complete and accurate company and contact details, including your dealer number. After you confirm your email address, SMARTDOCK reviews your request and dealer number. Access requires express approval. Submitting a request does not create an entitlement to access."
+        ],
+        [
+          "Personal account",
+          "Your account is personal. Keep your password confidential and do not share your login details with others. Additional employees need their own approved accounts. Inform SMARTDOCK if your details change, you leave the company or you suspect misuse of your account."
+        ],
+        [
+          "Use of content",
+          "Use the available content for your authorised business activities as a SMARTDOCK dealer. Observe any stated usage rights. Public distribution of protected documents or disclosure to unauthorised third parties requires prior approval from SMARTDOCK. Uses permitted by law remain permitted."
+        ],
+        [
+          "Availability and suspension",
+          "Maintenance, technical faults and updates may limit availability. SMARTDOCK may suspend access in cases of misuse, inaccurate information or loss of eligibility. You can request closure of your account at smartdock@thitronik.de."
+        ],
+        [
+          "Enquiries and privacy",
+          "Creating a dealer account and using the configurator do not place an order for goods. Configurations serve to prepare a non-binding quotation. Any later contract is subject to separately agreed terms. Information about personal data processing is provided in the website privacy policy. Statutory rights remain unaffected."
+        ]
+      ]
+    },
+    {
+      "language": "fr",
+      "labels": [
+        "Demander un accès revendeur",
+        "Entreprise",
+        "Numéro de revendeur",
+        "Numéro de TVA (facultatif)",
+        "Rue",
+        "Numéro",
+        "Code postal",
+        "Ville",
+        "Pays",
+        "Téléphone (facultatif)",
+        "Adresse e-mail",
+        "Nom",
+        "Mot de passe",
+        "Confirmer le mot de passe",
+        "Envoyer la demande",
+        "J’accepte les",
+        "Conditions d’utilisation",
+        "Veuillez choisir …",
+        "Utilisez entre 12 et 72 caractères pour votre mot de passe.",
+        "Veuillez saisir deux fois le même mot de passe.",
+        "Envoi de votre demande …",
+        "Si une nouvelle demande est possible, vous recevrez un e-mail de confirmation. Après votre confirmation, nous vérifierons votre numéro de revendeur et validerons votre accès.",
+        "Votre demande n’a pas pu être envoyée. Veuillez réessayer.",
+        "Veuillez vérifier les champs obligatoires et accepter les conditions d’utilisation.",
+        "Accès réservé aux revendeurs SMARTDOCK. Veuillez indiquer votre numéro de revendeur enregistré auprès de Thitronik.",
+        "Cet aperçu n’envoie aucune demande. Utilisez le site de test Hetzner pour tester le formulaire.",
+        "Prénom"
+      ],
+      "terms": [
+        [
+          "Fournisseur et objet",
+          "L’espace revendeurs SMARTDOCK est proposé par Thitronik GmbH, Finkenweg 9–15, 24340 Eckernförde, Allemagne. Contact : smartdock@thitronik.de. Il fournit aux revendeurs agréés et à leurs collaborateurs autorisés des informations et des documents relatifs à SMARTDOCK."
+        ],
+        [
+          "Demande et validation",
+          "Veuillez fournir des informations complètes et exactes sur votre entreprise et vos coordonnées, ainsi que votre numéro de revendeur. Après confirmation de votre adresse e-mail, SMARTDOCK examine votre demande et votre numéro de revendeur. L’accès nécessite une validation expresse. L’envoi d’une demande ne confère aucun droit à l’ouverture d’un accès."
+        ],
+        [
+          "Compte personnel",
+          "Votre compte est personnel. Gardez votre mot de passe confidentiel et ne communiquez pas vos identifiants à des tiers. Chaque collaborateur supplémentaire doit disposer de son propre compte validé. Informez SMARTDOCK en cas de modification de vos coordonnées, de départ de l’entreprise ou de suspicion d’utilisation abusive de votre compte."
+        ],
+        [
+          "Utilisation des contenus",
+          "Utilisez les contenus dans le cadre de votre activité professionnelle autorisée en tant que revendeur SMARTDOCK. Respectez les droits d’utilisation indiqués. La diffusion publique de documents protégés ou leur transmission à des tiers non autorisés nécessite l’accord préalable de SMARTDOCK. Les utilisations autorisées par la loi restent permises."
+        ],
+        [
+          "Disponibilité et suspension",
+          "La maintenance, les incidents techniques et les mises à jour peuvent limiter la disponibilité du service. SMARTDOCK peut suspendre un accès en cas d’utilisation abusive, d’informations inexactes ou de perte de l’autorisation d’accès. Vous pouvez demander la fermeture de votre compte à smartdock@thitronik.de."
+        ],
+        [
+          "Demandes et confidentialité",
+          "La création d’un compte revendeur et l’utilisation du configurateur ne constituent pas une commande de marchandises. Les configurations servent à préparer un devis sans engagement. Tout contrat ultérieur est soumis aux conditions convenues séparément. La politique de confidentialité du site fournit des informations sur le traitement des données personnelles. Vos droits légaux restent applicables."
+        ]
+      ]
+    },
+    {
+      "language": "nl",
+      "labels": [
+        "Dealertoegang aanvragen",
+        "Bedrijf",
+        "Dealernummer",
+        "Btw-nummer (optioneel)",
+        "Straat",
+        "Huisnummer",
+        "Postcode",
+        "Plaats",
+        "Land",
+        "Telefoonnummer (optioneel)",
+        "E-mailadres",
+        "Achternaam",
+        "Wachtwoord",
+        "Wachtwoord herhalen",
+        "Aanvraag versturen",
+        "Ik accepteer de",
+        "Gebruiksvoorwaarden",
+        "Maak een keuze …",
+        "Gebruik 12 tot 72 tekens voor je wachtwoord.",
+        "Vul tweemaal hetzelfde wachtwoord in.",
+        "Je aanvraag wordt verstuurd …",
+        "Als een nieuwe aanvraag mogelijk is, ontvang je een bevestigingsmail. Na je bevestiging controleren we je dealernummer en keuren we je toegang goed.",
+        "Je aanvraag kon niet worden verstuurd. Probeer het opnieuw.",
+        "Controleer de verplichte velden en accepteer de gebruiksvoorwaarden.",
+        "Toegang voor SMARTDOCK-dealers. Vul het bij Thitronik geregistreerde dealernummer in.",
+        "Dit voorbeeld verstuurt geen aanvragen. Gebruik de Hetzner-testwebsite om het formulier te testen.",
+        "Voornaam"
+      ],
+      "terms": [
+        [
+          "Aanbieder en doel",
+          "Het SMARTDOCK-dealerportaal wordt aangeboden door Thitronik GmbH, Finkenweg 9–15, 24340 Eckernförde, Duitsland. Contact: smartdock@thitronik.de. Het biedt goedgekeurde dealers en hun bevoegde medewerkers informatie en documenten over SMARTDOCK."
+        ],
+        [
+          "Aanvraag en goedkeuring",
+          "Geef volledige en juiste bedrijfs- en contactgegevens op, inclusief je dealernummer. Nadat je je e-mailadres hebt bevestigd, beoordeelt SMARTDOCK je aanvraag en je dealernummer. Toegang is pas mogelijk na uitdrukkelijke goedkeuring. Het indienen van een aanvraag geeft geen recht op toegang."
+        ],
+        [
+          "Persoonlijk account",
+          "Je account is persoonlijk. Houd je wachtwoord geheim en deel je inloggegevens niet met anderen. Extra medewerkers hebben een eigen goedgekeurd account nodig. Informeer SMARTDOCK als je gegevens wijzigen, je het bedrijf verlaat of je misbruik van je account vermoedt."
+        ],
+        [
+          "Gebruik van inhoud",
+          "Gebruik de inhoud voor je bevoegde zakelijke werkzaamheden als SMARTDOCK-dealer. Houd rekening met de vermelde gebruiksrechten. Openbare verspreiding van beschermde documenten of verstrekking aan onbevoegde derden vereist voorafgaande toestemming van SMARTDOCK. Wettelijk toegestaan gebruik blijft toegestaan."
+        ],
+        [
+          "Beschikbaarheid en blokkering",
+          "Onderhoud, technische storingen en updates kunnen de beschikbaarheid beperken. SMARTDOCK kan toegang blokkeren bij misbruik, onjuiste gegevens of het vervallen van de toegangsbevoegdheid. Je kunt je account laten sluiten via smartdock@thitronik.de."
+        ],
+        [
+          "Aanvragen en privacy",
+          "Het aanmaken van een dealeraccount en het gebruik van de configurator leiden niet tot een bestelling van goederen. Configuraties dienen voor het voorbereiden van een vrijblijvende offerte. Voor een latere overeenkomst gelden afzonderlijk overeengekomen voorwaarden. Informatie over de verwerking van persoonsgegevens staat in de privacyverklaring van de website. Wettelijke rechten blijven van toepassing."
+        ]
+      ]
+    },
+    {
+      "language": "es",
+      "labels": [
+        "Solicitar acceso de distribuidor",
+        "Empresa",
+        "Número de distribuidor",
+        "NIF-IVA (opcional)",
+        "Calle",
+        "Número",
+        "Código postal",
+        "Ciudad",
+        "País",
+        "Teléfono (opcional)",
+        "Correo electrónico",
+        "Apellidos",
+        "Contraseña",
+        "Repetir contraseña",
+        "Enviar solicitud",
+        "Acepto las",
+        "Condiciones de uso",
+        "Selecciona una opción …",
+        "Utiliza entre 12 y 72 caracteres para tu contraseña.",
+        "Introduce la misma contraseña dos veces.",
+        "Enviando tu solicitud …",
+        "Si es posible realizar una nueva solicitud, recibirás un correo de confirmación. Tras tu confirmación, comprobaremos tu número de distribuidor y aprobaremos tu acceso.",
+        "No se ha podido enviar la solicitud. Inténtalo de nuevo.",
+        "Comprueba los campos obligatorios y acepta las condiciones de uso.",
+        "Acceso para distribuidores SMARTDOCK. Introduce el número de distribuidor registrado en Thitronik.",
+        "Esta vista previa no envía solicitudes. Utiliza el sitio de pruebas de Hetzner para probar el formulario.",
+        "Nombre"
+      ],
+      "terms": [
+        [
+          "Proveedor y finalidad",
+          "El área de distribuidores SMARTDOCK es proporcionada por Thitronik GmbH, Finkenweg 9–15, 24340 Eckernförde, Alemania. Contacto: smartdock@thitronik.de. Ofrece información y documentación sobre SMARTDOCK a distribuidores aprobados y a sus empleados autorizados."
+        ],
+        [
+          "Solicitud y aprobación",
+          "Facilita datos completos y correctos de la empresa y de contacto, incluido tu número de distribuidor. Tras confirmar tu correo electrónico, SMARTDOCK revisará tu solicitud y tu número de distribuidor. El acceso requiere aprobación expresa. El envío de una solicitud no genera derecho de acceso."
+        ],
+        [
+          "Cuenta personal",
+          "La cuenta es personal. Mantén tu contraseña en secreto y no compartas tus credenciales con terceros. Los empleados adicionales necesitan sus propias cuentas aprobadas. Informa a SMARTDOCK si cambian tus datos, dejas la empresa o sospechas un uso indebido de tu cuenta."
+        ],
+        [
+          "Uso de los contenidos",
+          "Utiliza los contenidos para tus actividades profesionales autorizadas como distribuidor SMARTDOCK. Respeta los derechos de uso indicados. La difusión pública de documentos protegidos o su entrega a terceros no autorizados requiere la aprobación previa de SMARTDOCK. Los usos permitidos por ley siguen estando permitidos."
+        ],
+        [
+          "Disponibilidad y suspensión",
+          "El mantenimiento, los fallos técnicos y las actualizaciones pueden limitar la disponibilidad. SMARTDOCK puede suspender el acceso en caso de uso indebido, datos incorrectos o pérdida de la autorización. Puedes solicitar el cierre de tu cuenta en smartdock@thitronik.de."
+        ],
+        [
+          "Consultas y privacidad",
+          "La creación de una cuenta y el uso del configurador no realizan un pedido de productos. Las configuraciones sirven para preparar un presupuesto sin compromiso. Cualquier contrato posterior se regirá por las condiciones acordadas por separado. La política de privacidad del sitio informa sobre el tratamiento de datos personales. Los derechos legales permanecen vigentes."
+        ]
+      ]
+    }
+  ]
+}

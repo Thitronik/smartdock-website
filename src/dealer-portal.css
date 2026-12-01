@@ -7,9 +7,41 @@
 /* Author grid rules must not override the authenticated view's hidden state. */
 .sd-dealer-portal [hidden]{display:none!important}
 
-.sd-dealer-portal .columns{grid-template-columns:minmax(0,620px);justify-content:center}.sd-dealer-portal>.dealer-preview+button{display:block;margin:32px auto}.sd-dealer-portal [hidden]{display:none!important}
+.sd-dealer-portal .columns{grid-template-columns:minmax(0,1fr);width:100%;max-width:620px;margin-inline:auto;justify-content:center}.sd-dealer-portal>.dealer-preview+button{display:block;margin:32px auto}.sd-dealer-portal [hidden]{display:none!important}
 
 /* Center the label itself; keep the arrow at a fixed distance to its left. */
 .sd-dealer-portal .tile h3{display:flex;align-items:center;justify-content:center;min-height:64px;padding:16px 40px;box-sizing:border-box;text-align:center}.sd-dealer-portal .tile h3 span{position:relative;display:inline-block}.sd-dealer-portal .tile h3::before{content:none}.sd-dealer-portal .tile h3 span::before{content:"↗";position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);color:hsl(var(--primary));font-weight:400}
 
 .sd-dealer-portal .employee-invite{max-width:620px;margin:32px auto;text-align:center}.sd-dealer-portal .employee-invite select{display:block;width:100%;height:44px;margin:8px 0 16px;padding:10px 14px;border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--background));color:inherit;font:400 14px Outfit,sans-serif;box-sizing:border-box}.sd-dealer-portal .employee-status{margin:20px 0 0}.sd-dealer-portal .employee-status:empty{display:none}.sd-dealer-portal .employee-invite+button{display:block;margin:32px auto}
+
+.sd-dealer-portal #result.dealer-company-card{display:flex;align-items:center;justify-content:center;text-align:center;min-height:110px}.sd-dealer-portal .dealer-company-name{margin:0!important;max-width:none;color:#bceb02;text-transform:uppercase;font-weight:600;letter-spacing:.06em;overflow-wrap:anywhere;text-align:center}
+
+.sd-dealer-portal #result.dealer-company-card{position:relative;padding-inline:164px}.sd-dealer-portal .dealer-logout{position:absolute;top:50%;right:16px;margin:0;transform:translateY(-50%)}
+@media(max-width:640px){.sd-dealer-portal #result.dealer-company-card{flex-direction:column;gap:20px;padding:32px 24px}.sd-dealer-portal .dealer-logout{position:static;transform:none}}
+
+#portal .dealer-registration{width:100%;max-width:620px;box-sizing:border-box;margin:28px auto;text-align:left}
+#portal .dealer-registration>summary{cursor:pointer;color:#bceb02;font-weight:600;text-align:center;padding:12px}
+#portal .dealer-registration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#portal .dealer-registration-grid input,#portal .dealer-registration-grid select{width:100%;min-width:0;box-sizing:border-box}
+#portal .dealer-registration .dealer-terms-consent{display:flex;align-items:flex-start;gap:12px;text-align:left;margin:24px 0}
+#portal .dealer-terms-consent input{width:20px;height:20px;flex-shrink:0;margin-top:3px;accent-color:#bceb02}
+#portal .dealer-registration a{color:#bceb02;text-decoration:underline}
+#portal .registration-status{overflow-wrap:anywhere}
+#portal .registration-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+#portal:has(.columns[hidden]) .dealer-registration{display:none}
+@media(max-width:600px){#portal .dealer-registration-grid{grid-template-columns:1fr}#portal .columns>.card,#portal .dealer-registration{padding:20px}#portal .dealer-registration>summary{overflow-wrap:anywhere}}
+
+/* Country picker: same dark popover, rounded border and accent as the configurator. */
+#portal .dealer-country-select{position:relative;margin:8px 0 16px;text-align:left;color-scheme:dark}
+#portal .dealer-registration-grid .country-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;clip-path:inset(50%)}
+#portal .country-trigger{display:flex;width:100%;height:44px;min-height:44px;justify-content:space-between;gap:12px;padding:10px 18px 10px 14px;border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--background));color:hsl(var(--foreground));font:400 14px/20px Outfit,sans-serif;text-align:left;box-shadow:none;filter:none}
+#portal .country-trigger:hover{border-color:#bceb02;box-shadow:none;filter:none}
+#portal .country-trigger:focus-visible,#portal .country-trigger[aria-expanded=true]{outline:none;border-color:#bceb02;box-shadow:0 0 0 2px #bceb0240}
+#portal .country-trigger[aria-invalid=true]{border-color:#ef4444}
+#portal .country-chevron{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);flex-shrink:0;margin-top:-4px}
+#portal .country-options{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid hsl(var(--border));border-radius:14px;background:hsl(var(--popover));color:hsl(var(--popover-foreground));box-shadow:0 10px 30px #0005;scrollbar-color:#606670 hsl(var(--popover))}
+#portal .opens-up .country-options{top:auto;bottom:calc(100% + 6px)}
+#portal .country-option{position:relative;padding:9px 28px 9px 10px;border-radius:8px;font:400 14px/20px Outfit,sans-serif;cursor:pointer;overflow-wrap:anywhere}
+#portal .country-option.is-active{background:hsl(var(--accent));color:hsl(var(--accent-foreground))}
+#portal .country-option[aria-selected=true]{color:#bceb02}
+#portal .country-option[aria-selected=true]::after{content:'✓';position:absolute;right:10px}
