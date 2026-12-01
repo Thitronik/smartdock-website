@@ -446,7 +446,7 @@ test('Händleranfrage enthält fünf Sprachfassungen und ausschließlich indirek
   const copy=JSON.parse(files.get('data/dealer-registration.json')).items;
   assert.deepEqual(copy.map(item=>item.language),['de','en','fr','nl','es']);
   for(const item of copy){
-    assert.equal(item.labels.length,26);
+    assert.equal(item.labels.length,27);
     assert.equal(item.terms.length,6);
     assert.ok(item.labels.every(label=>label.trim()));
     const name=(item.language==='de'?'':item.language+'/')+'haendlerbereich/nutzungsbedingungen/index.html';

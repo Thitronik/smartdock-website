@@ -53,7 +53,7 @@ function dealer_confirmation_reminder(\PDO $db,array $config,array $staff,array 
 }
 function dealer_request_values(array $data): array {
     $v=[];
-    foreach(['company'=>254,'dealer_number'=>100,'vat_id'=>100,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>8,'phone'=>100,'contact_name'=>200] as $key=>$max) {
+    foreach(['company'=>254,'dealer_number'=>100,'vat_id'=>100,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>8,'phone'=>100,'first_name'=>200,'last_name'=>200] as $key=>$max) {
         $v[$key]=access_field($data,$key,$max,!in_array($key,['vat_id','phone'],true));
     }
     $v['email']=normalized_email(access_field($data,'email',254));
@@ -83,13 +83,13 @@ function dealer_request(\PDO $db,array $config,array $data): never {
             }
             $db->commit();dispatch_mail($db,$config);reply(200,$response);
         }
-        $q=$db->prepare("INSERT INTO sd_users(first_name,last_name,email,email_normalized,password_hash,password_set_at,login_realm) VALUES(?,'',?,?,?,UTC_TIMESTAMP(6),'dealer')");
-        $q->execute([$v['contact_name'],$email,$email,password_hash($data['password'],PASSWORD_DEFAULT)]);$userId=(int)$db->lastInsertId();
-        $q=$db->prepare("INSERT INTO sd_dealer_access_requests(user_id,first_name,last_name,company_name,street,house_number,postal_code,city,country,phone,language,privacy_version,dealer_number,vat_id,contact_name,terms_version,terms_accepted_at) VALUES(?,?,'',?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6))");
-        $q->execute([$userId,$v['contact_name'],$v['company'],$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country'],$v['phone']?:null,$v['language'],'dealer-access-2026-12-01',$v['dealer_number'],$v['vat_id']?:null,$v['contact_name'],'dealer-terms-2026-12-01']);$requestId=(int)$db->lastInsertId();
+        $q=$db->prepare("INSERT INTO sd_users(first_name,last_name,email,email_normalized,password_hash,password_set_at,login_realm) VALUES(?,?,?,?,?,UTC_TIMESTAMP(6),'dealer')");
+        $q->execute([$v['first_name'],$v['last_name'],$email,$email,password_hash($data['password'],PASSWORD_DEFAULT)]);$userId=(int)$db->lastInsertId();
+        $q=$db->prepare("INSERT INTO sd_dealer_access_requests(user_id,first_name,last_name,company_name,street,house_number,postal_code,city,country,phone,language,privacy_version,dealer_number,vat_id,contact_name,terms_version,terms_accepted_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?,UTC_TIMESTAMP(6))");
+        $q->execute([$userId,$v['first_name'],$v['last_name'],$v['company'],$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country'],$v['phone']?:null,$v['language'],'dealer-access-2026-12-01',$v['dealer_number'],$v['vat_id']?:null,'dealer-terms-2026-12-01']);$requestId=(int)$db->lastInsertId();
         queue_dealer_confirmation($db,$config,['id'=>$userId,'email'=>$email],$requestId);
         $recipient=$config['dealer_approval_email']??'';if($recipient==='')throw new \RuntimeException('Approval recipient unavailable.');
-        $lines=["Eine neue Anfrage für den SMARTDOCK Händlerbereich ist eingegangen.","","Firma: ".$v['company'],"Händlernummer: ".$v['dealer_number'],"Ansprechpartner: ".$v['contact_name'],"E-Mail: ".$email,"USt-ID: ".$v['vat_id'],"Anschrift: ".$v['street'].' '.$v['house_number'].', '.$v['postal_code'].' '.$v['city'].', '.$v['country'],"Telefon: ".$v['phone'],"","Bitte melde dich im Adminbereich an und prüfe vor der Freigabe, ob die angegebene Händlernummer zur Firma gehört. Die E-Mail-Adresse muss ebenfalls bestätigt sein.",$config['origin'].'/admin/?bereich=dealer-data#dealer-requests'];
+        $lines=["Eine neue Anfrage für den SMARTDOCK Händlerbereich ist eingegangen.","","Firma: ".$v['company'],"Händlernummer: ".$v['dealer_number'],"Name: ".$v['last_name'],"Vorname: ".$v['first_name'],"E-Mail: ".$email,"USt-ID: ".$v['vat_id'],"Anschrift: ".$v['street'].' '.$v['house_number'].', '.$v['postal_code'].' '.$v['city'].', '.$v['country'],"Telefon: ".$v['phone'],"","Bitte melde dich im Adminbereich an und prüfe vor der Freigabe, ob die angegebene Händlernummer zur Firma gehört. Die E-Mail-Adresse muss ebenfalls bestätigt sein.",$config['origin'].'/admin/?bereich=dealer-data#dealer-requests'];
         queue_mail($db,$config,'dealer_approval_notification',$recipient,'SMARTDOCK: Neue Händlerbereich-Anfrage – Händlernummer prüfen',implode("\n",$lines),'dealer-request-received-'.$requestId,$userId);
         $db->commit();
     }catch(\PDOException $error){if($db->inTransaction())$db->rollBack();if($error->getCode()!=='23000')throw $error;reply(200,$response);}
@@ -112,10 +112,11 @@ function queue_dealer_password(\PDO $db,array $config,array $user): void {
     $token=access_token($db,(int)$user['id'],empty($user['password_hash'])?'set_password':'reset_password',null,null,1);
     queue_mail($db,$config,'dealer_password',$user['email'],'SMARTDOCK: Passwort festlegen',"Dein persönlicher Händlerzugang ist freigeschaltet. Lege dein Passwort über diesen Link fest:\n\n".access_link($config,'dealer-password',$token['raw'])."\n\nDer Link gilt eine Stunde und kann einmal verwendet werden. Falls du dies nicht angefordert hast, ignoriere diese E-Mail.",'dealer-password-'.$token['id'],(int)$user['id'],$token['id']);
 }
-function access_html(int $status,string $title,string $content): never {
+function access_html(int $status,string $title,string $content,string $language='de'): never {
     require_once __DIR__.'/bootstrap.php';http_response_code($status);header('Content-Type: text/html; charset=UTF-8');header('Referrer-Policy: same-origin');
     header("Content-Security-Policy: default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self'; script-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
-    echo bootstrap_document($title,'<h1>'.access_escape($title).'</h1>'.$content);exit;
+    $language=in_array($language,['de','en','fr','nl','es'],true)?$language:'de';
+    echo str_replace('<html lang="de">','<html lang="'.$language.'">',bootstrap_document($title,'<h1>'.access_escape($title).'</h1>'.$content));exit;
 }
 function access_escape(string $text): string {return htmlspecialchars($text,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 // Domain matching only groups verified requests; it never approves access.
@@ -222,12 +223,12 @@ function access_token_page(array $config,string $action): never {
                 $q=$db->prepare('UPDATE sd_user_tokens SET consumed_at=UTC_TIMESTAMP(6) WHERE id=?');$q->execute([$fresh['id']]);$db->commit();
                 unset($_SESSION['access-token-'.$action]);session_regenerate_id(true);dispatch_mail($db,$config);
                 $text=$action==='dealer-confirm'?'Deine E-Mail-Adresse ist bestätigt. Du erhältst in Kürze eine Antwort auf deine Zugangsanfrage.':($action==='dealer-approve'?'Der persönliche Mitarbeiterzugang ist freigegeben. Die Person erhält eine E-Mail zum Festlegen des Passworts.':'Dein Passwort wurde gespeichert. Du kannst dich jetzt im Händlerbereich anmelden.');
-                if($action==='dealer-confirm')access_html(200,$requestCopy[3],'<p>'.access_escape($requestCopy[4]).'</p><p><a href="'.($requestLanguage==='de'?'':'/'.$requestLanguage).'/haendlerbereich/">'.access_escape($requestCopy[5]).'</a></p>');
+                if($action==='dealer-confirm')access_html(200,$requestCopy[3],'<p>'.access_escape($requestCopy[4]).'</p><p><a href="'.($requestLanguage==='de'?'':'/'.$requestLanguage).'/haendlerbereich/">'.access_escape($requestCopy[5]).'</a></p>',$requestLanguage);
                 access_html(200,'Erfolgreich','<p>'.access_escape($text).'</p><p><a href="/haendlerbereich/">Zum Händlerbereich</a></p>');
             }catch(\Throwable $exception){if($db->inTransaction())$db->rollBack();throw $exception;}
         }
     }
     $title=$action==='dealer-confirm'?$requestCopy[0]:($action==='dealer-approve'?'Mitarbeiter freischalten':'Passwort festlegen');
     $extra=$action==='dealer-password'?'<label>Neues Passwort<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><label>Passwort wiederholen<input name="repeat" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>':'';
-    access_html(200,$title,'<p>'.access_escape($token['email']).'</p>'.$error.access_form($title,$extra));
+    access_html(200,$title,'<p>'.access_escape($token['email']).'</p>'.$error.access_form($title,$extra),$requestLanguage);
 }

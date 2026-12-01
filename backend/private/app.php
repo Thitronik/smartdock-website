@@ -42,7 +42,7 @@ function run(array $config): never {
     ini_set('session.gc_maxlifetime', '28800');
     session_save_path($config['session_directory']);
     $action = (string)($_GET['action'] ?? 'session');
-    $dealerPortal=($_GET['portal']??'')==='dealer'||in_array($action,['dealer-invitation','dealer-password'],true);
+    $dealerPortal=($_GET['portal']??'')==='dealer'||in_array($action,['dealer-invitation','dealer-password','dealer-confirm'],true);
     $testEnvironment=parse_url($config['origin'],PHP_URL_HOST)==='test.smartdock.de';
     session_name($dealerPortal?($testEnvironment?'__Host-smartdock_dealer_test':'__Host-smartdock_dealer'):($testEnvironment?'__Host-smartdock_test':'__Host-smartdock'));
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => true, 'httponly' => true, 'samesite' => 'Strict']);

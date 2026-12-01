@@ -12,11 +12,13 @@ export async function mountDealerRegistration(root, language) {
   const t = (content.items.find(item => item.language === language) || content.items[0]).labels;
   const region = new Intl.DisplayNames([language], {type:'region'});
   const fields = [
-    ['company',1,'organization',254], ['dealer_number',2,'off',100], ['vat_id',3,'off',100],
+    ['company',1,'organization',254], ['dealer_number',2,'off',100],
+    ['last_name',11,'family-name',200], ['first_name',26,'given-name',200],
     ['street',4,'address-line1',200], ['house_number',5,'address-line2',50],
     ['postal_code',6,'postal-code',32], ['city',7,'address-level2',200],
-    ['country',8,'country',2], ['phone',9,'tel',100], ['email',10,'email',254],
-    ['contact_name',11,'name',200], ['password',12,'new-password',72], ['repeat',13,'new-password',72],
+    ['country',8,'country',2], ['vat_id',3,'off',100],
+    ['phone',9,'tel',100], ['email',10,'email',254],
+    ['password',12,'new-password',72], ['repeat',13,'new-password',72],
   ];
   const section = document.createElement('details');
   section.className = 'card dealer-registration';
@@ -29,6 +31,7 @@ export async function mountDealerRegistration(root, language) {
   }).join('')}</div><p id="request-password-help" class="muted">${escape(t[18])}</p><label class="dealer-terms-consent"><input name="terms" type="checkbox" required> <span>${escape(t[15])} <a href="${url((language==='de'?'':'/'+language)+'/haendlerbereich/nutzungsbedingungen/')}" target="_blank" rel="noopener">${escape(t[16])}</a>. *</span></label><div class="registration-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div><button type="submit">${escape(t[14])}</button><p class="registration-status" role="status" aria-live="polite"></p></form>`;
   root.querySelector('.columns').after(section);
   const form = section.querySelector('form');
+  enhanceCountrySelect(form.elements.country);
   const password = form.elements.password;
   const repeat = form.elements.repeat;
   const validate = () => repeat.setCustomValidity(repeat.value && password.value !== repeat.value ? t[19] : '');
@@ -45,7 +48,7 @@ export async function mountDealerRegistration(root, language) {
       return;
     }
     busy = true;
-    const button = form.querySelector('button');
+    const button = form.querySelector('button[type=submit]');
     button.disabled = true;
     status.textContent = t[20];
     const data = Object.fromEntries(new FormData(form));
@@ -74,4 +77,111 @@ export async function mountDealerRegistration(root, language) {
       busy = false;
     }
   });
+}
+
+// Keep the native select as the single source for form values and required validation.
+function enhanceCountrySelect(select) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'dealer-country-select';
+  select.before(wrapper);
+  wrapper.append(select);
+  select.classList.add('country-native');
+  select.tabIndex = -1;
+  select.setAttribute('aria-hidden', 'true');
+  const label = select.labels[0];
+  label.id = 'request-country-label';
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'country-trigger';
+  trigger.setAttribute('role', 'combobox');
+  trigger.setAttribute('aria-haspopup', 'listbox');
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.setAttribute('aria-required', 'true');
+  trigger.setAttribute('aria-controls', 'request-country-options');
+  trigger.setAttribute('aria-labelledby', label.id + ' request-country-value');
+  trigger.innerHTML = '<span id="request-country-value"></span><span class="country-chevron" aria-hidden="true"></span>';
+  const list = document.createElement('div');
+  list.id = 'request-country-options';
+  list.className = 'country-options';
+  list.setAttribute('role', 'listbox');
+  list.setAttribute('aria-labelledby', label.id);
+  list.hidden = true;
+  const options = [...select.options].filter(option => option.value);
+  const items = options.map((option, index) => {
+    const item = document.createElement('div');
+    item.id = 'request-country-option-' + index;
+    item.className = 'country-option';
+    item.setAttribute('role', 'option');
+    item.textContent = option.textContent;
+    item.addEventListener('pointermove', () => highlight(index));
+    item.addEventListener('mousedown', event => event.preventDefault());
+    item.addEventListener('click', () => choose(index));
+    list.append(item);
+    return item;
+  });
+  wrapper.append(trigger, list);
+  let active = 0;
+  let search = '';
+  let searchTime = 0;
+  function sync() {
+    trigger.querySelector('span').textContent = select.selectedOptions[0].textContent;
+    items.forEach((item, index) => item.setAttribute('aria-selected', String(options[index].value === select.value)));
+  }
+  function highlight(index, scroll = false) {
+    active = index;
+    items.forEach((item, i) => item.classList.toggle('is-active', i === index));
+    trigger.setAttribute('aria-activedescendant', items[index].id);
+    if (scroll) items[index].scrollIntoView({block:'nearest'});
+  }
+  function close() {
+    list.hidden = true;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.removeAttribute('aria-activedescendant');
+  }
+  function open() {
+    const rect = trigger.getBoundingClientRect();
+    const below = innerHeight - rect.bottom - 20;
+    const above = rect.top - 90;
+    const up = below < 220 && above > below;
+    wrapper.classList.toggle('opens-up', up);
+    list.style.maxHeight = Math.max(100, Math.min(280, up ? above : below)) + 'px';
+    list.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    highlight(Math.max(0, options.findIndex(option => option.value === select.value)), true);
+  }
+  function choose(index) {
+    select.value = options[index].value;
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    trigger.removeAttribute('aria-invalid');
+    sync();
+    close();
+    trigger.focus();
+  }
+  trigger.addEventListener('click', () => list.hidden ? open() : close());
+  trigger.addEventListener('keydown', event => {
+    const key = event.key;
+    if (key === 'Tab') { close(); return; }
+    if (key === 'Escape') { event.preventDefault(); close(); return; }
+    if (['ArrowDown','ArrowUp','Home','End','Enter',' '].includes(key)) {
+      event.preventDefault();
+      if (list.hidden) { open(); return; }
+      if (key === 'Enter' || key === ' ') { choose(active); return; }
+      const next = key === 'Home' ? 0 : key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, active + (key === 'ArrowDown' ? 1 : -1)));
+      highlight(next, true);
+    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      if (list.hidden) open();
+      search = Date.now() - searchTime > 700 ? key : search + key;
+      searchTime = Date.now();
+      const index = options.findIndex(option => option.textContent.toLocaleLowerCase().startsWith(search.toLocaleLowerCase()));
+      if (index >= 0) highlight(index, true);
+    }
+  });
+  label.addEventListener('click', event => { event.preventDefault(); trigger.focus(); });
+  select.addEventListener('invalid', event => { event.preventDefault(); trigger.setAttribute('aria-invalid', 'true'); trigger.focus(); });
+  select.addEventListener('change', sync);
+  select.form.addEventListener('reset', () => queueMicrotask(() => { sync(); close(); trigger.removeAttribute('aria-invalid'); }));
+  document.addEventListener('pointerdown', event => { if (!wrapper.contains(event.target)) close(); });
+  wrapper.addEventListener('focusout', event => { if (!wrapper.contains(event.relatedTarget)) close(); });
+  sync();
 }
