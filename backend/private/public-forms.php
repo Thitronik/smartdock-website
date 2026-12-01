@@ -29,7 +29,8 @@ function public_inquiry(\PDO $db,array $config,array $data,string $type): never 
             $clientReference=access_field($data,'referenceNumber',36);if(!preg_match('/\A[a-zA-Z0-9-]{6,36}\z/D',$clientReference))throw new \InvalidArgumentException('Reference invalid.');
             $keys=['street','houseNumber','postalCode','city','country','motorCount','motorType','joystickType','bugstrahlruder','heckstrahlruder','horn','ankerwinde1','ankerwinde2','ankerwinch1','ankerwinch2','installationService','thrusterManufacturer','thrusterType','promoCode'];
             $selection=[];foreach($keys as $key)if(array_key_exists($key,$data))$selection[$key]=$data[$key];
-            foreach(['street'=>200,'houseNumber'=>30,'postalCode'=>30,'city'=>120,'country'=>80] as $field=>$length)$selection[$field]=access_field($data,$field,$length);
+            foreach(['street'=>200,'houseNumber'=>30,'postalCode'=>30,'city'=>120] as $field=>$length)$selection[$field]=access_field($data,$field,$length,false);
+            $selection['country']=access_field($data,'country',80);
             foreach(['motorType','joystickType','thrusterManufacturer','thrusterType'] as $field)$selection[$field]=access_field($data,$field,150,false);
             if(!in_array($selection['installationService']??'Nein',['Ja','Nein'],true))throw new \InvalidArgumentException('Installation invalid.');
             $selection['dealer']=null;
@@ -82,7 +83,15 @@ function public_inquiry(\PDO $db,array $config,array $data,string $type): never 
                 queue_mail($db,$config,'configuration_notification',$dealerRecipient,'SMARTDOCK: Dein Unternehmen wurde für den Einbau gewählt',$dealerBody,'configuration-dealer-'.$ref,null,null,$refs);
             }
         }
-        queue_mail($db,$config,$mailType,$recipient,$subject,$body,$type.'-'.$ref,null,null,$refs);$db->commit();
+        queue_mail($db,$config,$mailType,$recipient,$subject,$body,$type.'-'.$ref,null,null,$refs);
+        // Only copy the internal production notification, never customer or test mail.
+        if($type==='configuration'
+            && in_array(parse_url($config['origin'],PHP_URL_HOST),['smartdock.de','www.smartdock.de'],true)
+            && ($config['mail_from']??'')==='noreply@smartdock.de'
+            && strcasecmp($recipient,'smartdock@thitronik.de')===0) {
+            queue_mail($db,$config,$mailType,'m.thietje@thitronik.de',$subject,$body,'configuration-copy-'.$ref,null,null,$refs);
+        }
+        $db->commit();
     }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
     dispatch_mail($db,$config);reply(200,['ok'=>true,'id'=>$ref]);
 }

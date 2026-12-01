@@ -94,7 +94,7 @@ try{
  // Invitation-only registration: staff chooses the firm; scanners cannot activate.
  const newcomer=client('dealer');await newcomer.call('session');
  const request={email:'new-employee@example.invalid'};
- assert.equal((await newcomer.call('dealer-request',request)).status,410);
+ assert.equal((await newcomer.call('dealer-request',request)).status,400);
  assert.equal((await newcomer.call('dealer-create',{})).status,401);
  assert.equal((await dealer.call('dealer-invite',{id:1,email:request.email})).status,403);
  assert.equal((await admin.call('dealer-create',{company_name:'Invited Company',country_code:'DE',invite_email:request.email})).status,200);
@@ -177,7 +177,7 @@ try{
  assert.equal((await admin.call('admin')).body.configurations[0].status,'completed');
  assert.equal((await admin.call('configuration-status',{id:configurationId,status:'new'})).status,200);
  assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'BAD-DEALER',installationService:'Ja',dealerId:999999})).status,400);
- assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'NO-ADDRESS',street:''})).status,400);
+ assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'NO-ADDRESS',street:''})).status,200);
  const installationClient=client();await installationClient.call('session');await new Promise(resolve=>setTimeout(resolve,2100));
  assert.equal((await admin.call('dealer-update',{id:1,company_name:'Example Company',country_code:'DE',public_email:'installer@example.invalid',street:'Dealer Road',house_number:'3',postal_code:'12345',city:'Test City',latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
@@ -247,7 +247,7 @@ try{
  const reinviteMail=(await mails()).filter(m=>m.type==='dealer_invitation'&&m.to===extraEmail).at(-1);
  const reinvited=client('dealer');await reinvited.page('dealer-invitation&token='+reinviteMail.body.match(/token=([a-f0-9]{64})/)[1]);const reinviteForm=await reinvited.page('dealer-invitation');
  const welcome=await reinvited.page('dealer-invitation',{csrf:reinviteForm.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1],email:extraEmail,password:setup.password,position:'',phone:''});
- assert.equal(welcome.status,200);assert.match(welcome.text,/Willkommen im Händlerbereich/);assert.doesNotMatch(welcome.text,/href="\/(admin|haendlerbereich)\//);assert.doesNotMatch(welcome.text,/zuerst im Adminbereich/);
+ assert.equal(welcome.status,200);assert.match(welcome.text,/Willkommen im Händlerbereich/);assert.doesNotMatch(welcome.text,/href="\/admin\//);assert.match(welcome.text,/Weiter zum Händlerbereich-Login/);assert.match(welcome.text,/5 Sekunden/);assert.doesNotMatch(welcome.text,/zuerst im Adminbereich/);
  assert.equal((await admin.call('admin')).body.memberships.find(m=>m.email===extraEmail).user_id,extraMembership.user_id,'Reinvitation preserves the account');
  // The same email has distinct admin and dealer identities, passwords and sessions.
  const staffId=(await admin.call('admin')).body.staffManagement.accounts.find(a=>a.email===staffInput.email).id;
@@ -327,6 +327,29 @@ try{
  assert.match(companyForm.text,/Aktuelles SMARTDOCK Passwort/);
  assert.equal((await companyReturn.page('dealer-invitation',{csrf:companyForm.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1],email:'dealer@example.invalid',password:'FictionalPassword-OnlyForCI!',position:'Service',phone:'123'})).status,200);
  assert.equal((await admin.call('admin')).body.memberships.find(m=>m.email==='dealer@example.invalid').status,'approved');
+ const applicant=client('dealer');await applicant.call('session');
+ const application={company:'Registration CI',dealer_number:'THI-12345',vat_id:'',street:'Example Street',house_number:'5',postal_code:'24340',city:'Example City',country:'DE',phone:'',email:'application@example.invalid',contact_name:'Example Contact',password:'Fictional-Applicant-Password!',repeat:'Fictional-Applicant-Password!',terms:true,terms_version:'dealer-terms-2026-12-01',language:'fr'};
+ const invalidApplicant=client('dealer');await invalidApplicant.call('session');
+ for(const field of ['dealer_number','contact_name','terms','repeat'])assert.equal((await invalidApplicant.call('dealer-request',{...application,[field]:field==='terms'?false:''})).status,400);
+ assert.equal((await invalidApplicant.call('dealer-request',{...application,country:'INVALID'})).status,400);
+ assert.equal((await applicant.call('dealer-request',application)).status,200);
+ const received=(await admin.call('admin')).body.requests.find(r=>r.email===application.email);
+ assert.equal(received.status,'email_pending');assert.equal(received.dealer_number,application.dealer_number);assert.equal(received.vat_id,null);assert.equal(received.terms_version,application.terms_version);
+ assert.ok((await mails()).some(m=>m.type==='dealer_approval_notification'&&m.body.includes(application.dealer_number)&&m.body.includes('/admin/?bereich=dealer-data#dealer-requests')));
+ const deniedApplicant=client('dealer');await deniedApplicant.call('session');assert.equal((await deniedApplicant.call('login',{email:application.email,password:application.password})).status,401);
+ const confirmation=(await mails()).filter(m=>m.type==='dealer_email_confirmation'&&m.to===application.email).at(-1);
+ assert.match(confirmation.subject,/Confirmer/);const token=confirmation.body.match(/token=([a-f0-9]{64})/)[1];
+ const verification=client('dealer');await verification.page('dealer-confirm&token='+token);const verificationForm=await verification.page('dealer-confirm');assert.match(verificationForm.text,/Confirmer votre adresse/);
+ assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===received.id).status,'email_pending','GET does not verify');
+ const verified=await verification.page('dealer-confirm',{csrf:verificationForm.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1]});assert.equal(verified.status,200);assert.match(verified.text,/Adresse e-mail confirmée/);
+ const pending=(await admin.call('admin')).body.requests.find(r=>r.id===received.id);assert.equal(pending.status,'pending');
+ const waiting=client('dealer');await waiting.call('session');assert.equal((await waiting.call('login',{email:application.email,password:application.password})).status,401);
+ assert.equal((await admin.call('membership-decision',{id:pending.membership_id,status:'approved'})).status,200);
+ const allowedApplicant=client('dealer');await allowedApplicant.call('session');assert.equal((await allowedApplicant.call('login',{email:application.email,password:application.password})).status,200);assert.equal((await allowedApplicant.call('admin')).status,403);
+ assert.equal((await allowedApplicant.call('dealer')).body.companies.length,1);
+ const duplicate=client('dealer');await duplicate.call('session');assert.equal((await duplicate.call('dealer-request',{...application,password:'Another-Fictional-Password!',repeat:'Another-Fictional-Password!'})).status,200);
+ const originalPassword=client('dealer');await originalPassword.call('session');assert.equal((await originalPassword.call('login',{email:application.email,password:application.password})).status,200,'Duplicate request preserves the existing password');
+ assert.equal((await admin.call('admin')).body.requests.filter(r=>r.email===application.email).length,1);
  const replay=client();await replay.call('session');assert.equal((await replay.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
  execFileSync(php,['backend/tests/fixture.php','--remove-proof'],{env});assert.equal((await admin.call('admin')).status,403,'Mail proof is checked on existing sessions');
  const noProof=client();await noProof.call('session');assert.equal((await noProof.call('login',{email:'marketing@thitronik.de',password:setup.password,otp:otp(secret)})).status,401);
