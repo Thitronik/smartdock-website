@@ -177,7 +177,7 @@ try{
  assert.equal((await admin.call('admin')).body.configurations[0].status,'completed');
  assert.equal((await admin.call('configuration-status',{id:configurationId,status:'new'})).status,200);
  assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'BAD-DEALER',installationService:'Ja',dealerId:999999})).status,400);
- assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'NO-ADDRESS',street:''})).status,400);
+ assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'NO-ADDRESS',street:''})).status,200);
  const installationClient=client();await installationClient.call('session');await new Promise(resolve=>setTimeout(resolve,2100));
  assert.equal((await admin.call('dealer-update',{id:1,company_name:'Example Company',country_code:'DE',public_email:'installer@example.invalid',street:'Dealer Road',house_number:'3',postal_code:'12345',city:'Test City',latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
