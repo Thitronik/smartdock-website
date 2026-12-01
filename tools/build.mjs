@@ -105,10 +105,20 @@ export async function createOutput(base = '', {production=false} = {}) {
     if (!Array.isArray(parsed.items)) throw new Error('Datensatz ohne items: ' + name);
     add('data/' + name, bytes);
   }
-  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-server.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
+  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-registration.js', 'dealer-server.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
   add('admin/index.html', await readFile(path.join(ROOT, 'src/admin-portal.html')));
   const dealerShell = await readFile(path.join(ROOT, 'src/dealer-portal.html'), 'utf8');
   for (const lang of ['de', 'en', 'fr', 'nl', 'es']) add((lang === 'de' ? '' : lang + '/') + 'haendlerbereich/index.html', dealerShell.replaceAll('%%LANG%%', lang));
+  const countryData = JSON.parse(await readFile(path.join(ROOT, 'backend/private/configuration-countries.json'), 'utf8'));
+  add('data/dealer-countries.json', JSON.stringify({items:[...new Set(Object.values(countryData).map(country => country.code))].map(code => ({code}))}));
+  const registration = JSON.parse(await readFile(path.join(ROOT, 'content/dealer-registration.json'), 'utf8'));
+  const htmlEscape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  for (const item of registration.items) {
+    const prefix = item.language === 'de' ? '' : item.language + '/';
+    const title = htmlEscape(item.labels[16]);
+    const terms = item.terms.map(([heading,text]) => `<section><h2>${htmlEscape(heading)}</h2><p>${htmlEscape(text)}</p></section>`).join('');
+    add(prefix + 'haendlerbereich/nutzungsbedingungen/index.html', `<!doctype html><html lang="${item.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${title} · SMARTDOCK</title><style>body{background:#191c20;color:#f5f5f5;font:17px/1.7 system-ui;margin:0}main{max-width:850px;margin:50px auto;padding:24px}h1{color:#bceb02}h2{font-size:1.2em;margin-top:2em}a{color:#bceb02}img{max-width:280px;width:70%}</style></head><body><main><p>SMARTDOCK · Thitronik GmbH</p><h1>${title}</h1>${terms}<p><a href="/${prefix}haendlerbereich/">${htmlEscape(item.labels[0])}</a></p><aside id="preview-note">TESTVORSCHAU</aside></main></body></html>`);
+  }
   add('preview.js', await readFile(path.join(ROOT, 'src/preview.js')));
   add('assets/module-allocation.js', await readFile(path.join(ROOT, 'src/module-allocation.js')));
   add('assets/pdf-pagination.js', await readFile(path.join(ROOT, 'src/pdf-pagination.js')));

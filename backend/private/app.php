@@ -85,7 +85,7 @@ function run(array $config): never {
     $user = current_user($db, $config);
     if ($action === 'session') {$_SESSION['public_form_started']??=time();reply(200, ['csrf' => $_SESSION['csrf'], 'user' => $user ? public_user($user) : null]);}
     if ($action === 'login') login($db, $config, $data, $dealerPortal);
-    if ($action === 'dealer-request') reply(410,['error'=>'Händlerzugänge werden ausschließlich per Einladung vergeben.']);
+    if ($action === 'dealer-request') dealer_request($db,$config,$data);
     if ($action === 'password-request') dealer_password_request($db,$config,$data);
     if ($action === 'newsletter-request') newsletter_request($db,$config,$data);
     if ($action === 'contact-request') public_inquiry($db,$config,$data,'contact');

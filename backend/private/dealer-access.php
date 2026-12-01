@@ -20,10 +20,21 @@ function access_token(\PDO $db,int $userId,string $purpose,?int $membershipId=nu
     return ['id'=>(int)$db->lastInsertId(),'raw'=>$raw];
 }
 function access_link(array $config,string $action,string $raw): string {return $config['origin'].'/api/index.php?action='.$action.'&token='.$raw;}
+function dealer_request_messages(string $language): array {
+    return ([
+        'de'=>['E-Mail-Adresse bestätigen','Bitte bestätige deine Anfrage für den SMARTDOCK Händlerbereich über diesen Link.','Der Link ist 24 Stunden gültig. Danach prüfen wir deine Händlernummer. Zugriff erhältst du erst nach Freigabe. Falls du die Anfrage nicht gestellt hast, ignoriere diese E-Mail.','E-Mail bestätigt','Deine E-Mail-Adresse ist bestätigt. Wir prüfen deine Händlernummer und informieren dich über die Freigabe.','Zum Händlerbereich','Dein Händlerzugang ist freigegeben','Dein Händlerzugang wurde freigegeben. Du kannst dich jetzt mit deiner E-Mail-Adresse und deinem selbst gewählten Händlerpasswort anmelden.'],
+        'en'=>['Confirm your email address','Please confirm your request for access to the SMARTDOCK dealer area using this link.','The link is valid for 24 hours. We will then check your dealer number. Access requires approval. If you did not make this request, ignore this email.','Email confirmed','Your email address is confirmed. We will check your dealer number and notify you of approval.','Go to the dealer area','Your dealer access is approved','Your dealer access has been approved. You can now sign in with your email address and the dealer password you chose.'],
+        'fr'=>['Confirmer votre adresse e-mail','Veuillez confirmer votre demande d’accès à l’espace revendeurs SMARTDOCK à l’aide de ce lien.','Le lien est valable 24 heures. Nous vérifierons ensuite votre numéro de revendeur. L’accès nécessite une validation. Si vous n’avez pas fait cette demande, ignorez cet e-mail.','Adresse e-mail confirmée','Votre adresse e-mail est confirmée. Nous vérifierons votre numéro de revendeur et vous informerons de la validation.','Accéder à l’espace revendeurs','Votre accès revendeur est validé','Votre accès revendeur a été validé. Vous pouvez vous connecter avec votre adresse e-mail et le mot de passe revendeur que vous avez choisi.'],
+        'nl'=>['Bevestig je e-mailadres','Bevestig je aanvraag voor het SMARTDOCK-dealerportaal via deze link.','De link is 24 uur geldig. Daarna controleren we je dealernummer. Toegang vereist goedkeuring. Negeer deze e-mail als je geen aanvraag hebt gedaan.','E-mailadres bevestigd','Je e-mailadres is bevestigd. We controleren je dealernummer en informeren je over de goedkeuring.','Naar het dealerportaal','Je dealertoegang is goedgekeurd','Je dealertoegang is goedgekeurd. Je kunt nu inloggen met je e-mailadres en je zelfgekozen dealerwachtwoord.'],
+        'es'=>['Confirma tu correo electrónico','Confirma tu solicitud de acceso al área de distribuidores SMARTDOCK mediante este enlace.','El enlace es válido durante 24 horas. Después comprobaremos tu número de distribuidor. El acceso requiere aprobación. Si no has enviado esta solicitud, ignora este correo.','Correo confirmado','Tu correo electrónico está confirmado. Comprobaremos tu número de distribuidor y te informaremos de la aprobación.','Ir al área de distribuidores','Tu acceso de distribuidor está aprobado','Tu acceso de distribuidor ha sido aprobado. Ya puedes iniciar sesión con tu correo electrónico y la contraseña de distribuidor que elegiste.'],
+    ][$language]??dealer_request_messages('de'));
+}
 function queue_dealer_confirmation(\PDO $db,array $config,array $user,int $requestId): void {
     $q=$db->prepare("UPDATE sd_user_tokens SET revoked_at=UTC_TIMESTAMP(6) WHERE user_id=? AND purpose='verify_email' AND access_request_id=? AND consumed_at IS NULL AND revoked_at IS NULL");$q->execute([$user['id'],$requestId]);
     $token=access_token($db,(int)$user['id'],'verify_email',null,$requestId);
-    queue_mail($db,$config,'dealer_email_confirmation',$user['email'],'SMARTDOCK: E-Mail-Adresse bestätigen',"Bitte bestätige deine Händler-Zugangsanfrage:\n\n".access_link($config,'dealer-confirm',$token['raw'])."\n\nDer Link ist 24 Stunden gültig. Die Bestätigung erteilt noch keinen Zugang. Wenn du keine Anfrage gestellt hast, ignoriere diese E-Mail.",'dealer-confirm-'.$token['id'],(int)$user['id'],$token['id']);
+    $q=$db->prepare('SELECT language FROM sd_dealer_access_requests WHERE id=?');$q->execute([$requestId]);$lang=$q->fetchColumn()?:'de';
+    $copy=dealer_request_messages($lang);
+    queue_mail($db,$config,'dealer_email_confirmation',$user['email'],'SMARTDOCK: '.$copy[0],$copy[1]."\n\n".access_link($config,'dealer-confirm',$token['raw'])."\n\n".$copy[2],'dealer-confirm-'.$token['id'],(int)$user['id'],$token['id']);
 }
 function dealer_confirmation_reminder(\PDO $db,array $config,array $staff,array $data): never {
     require_staff($staff,['admin','approver']);
@@ -40,32 +51,46 @@ function dealer_confirmation_reminder(\PDO $db,array $config,array $staff,array 
     }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
     dispatch_mail($db,$config);reply(200,['ok'=>true]);
 }
+function dealer_request_values(array $data): array {
+    $v=[];
+    foreach(['company'=>254,'dealer_number'=>100,'vat_id'=>100,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>8,'phone'=>100,'contact_name'=>200] as $key=>$max) {
+        $v[$key]=access_field($data,$key,$max,!in_array($key,['vat_id','phone'],true));
+    }
+    $v['email']=normalized_email(access_field($data,'email',254));
+    $v['language']=$data['language']??'de';
+    if(!in_array($v['language'],['de','en','fr','nl','es'],true))throw new \InvalidArgumentException('Invalid language.');
+    if(($data['terms']??false)!==true||($data['terms_version']??'')!=='dealer-terms-2026-12-01')throw new \InvalidArgumentException('Terms required.');
+    $countries=json_decode(file_get_contents(__DIR__.'/configuration-countries.json'),true,16,JSON_THROW_ON_ERROR);
+    if(!in_array($v['country'],array_column($countries,'code'),true))throw new \InvalidArgumentException('Invalid country.');
+    $password=$data['password']??null;
+    if(!is_string($password)||strlen($password)<12||strlen($password)>72||str_contains($password,"\0")||!is_string($data['repeat']??null)||!hash_equals($password,$data['repeat']))throw new \InvalidArgumentException('Invalid password.');
+    return $v;
+}
 function dealer_request(\PDO $db,array $config,array $data): never {
-    try {
-        $email=normalized_email(access_field($data,'email',254));
-        $limits=['first_name'=>200,'last_name'=>200,'company'=>254,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>100,'phone'=>100];$v=[];
-        foreach($limits as $key=>$max)$v[$key]=access_field($data,$key,$max,$key!=='phone');
-        if(($data['privacy']??false)!==true)throw new \InvalidArgumentException('Privacy required.');
-        $language=$data['language']??'de';if(!in_array($language,['de','en','fr','nl','es'],true))throw new \InvalidArgumentException('Invalid language.');
-    }catch(\InvalidArgumentException){reply(400,['error'=>'Bitte die Pflichtfelder und den Datenschutzhinweis prüfen.']);}
+    try{$v=dealer_request_values($data);}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Pflichtfelder, Passwort und Nutzungsbedingungen prüfen.','code'=>'invalid_fields']);}
+    $email=$v['email'];
     access_limit($config,'dealer-request',$email);
-    $response=['ok'=>true,'message'=>'Wenn eine neue Zugangsanfrage möglich ist, erhältst du eine E-Mail zur Bestätigung.'];
+    $response=['ok'=>true];
     if(!empty($data['website']))reply(200,$response);
     $db->beginTransaction();
     try {
-        // Never overwrite an existing person or grant an affiliation from a public form.
+        // Existing credentials and approved/suspended accounts are never replaced by a public request.
         $q=$db->prepare("SELECT * FROM sd_users WHERE login_realm='dealer' AND email_normalized=? FOR UPDATE");$q->execute([$email]);
         if($existing=$q->fetch()){
             if($existing['status']==='invited'&&$existing['email_verified_at']===null){
-                $q=$db->prepare("SELECT r.id FROM sd_dealer_access_requests r WHERE r.user_id=? AND r.status='email_pending' AND NOT EXISTS(SELECT 1 FROM sd_staff_roles s WHERE s.user_id=r.user_id) ORDER BY r.id DESC LIMIT 1 FOR UPDATE");$q->execute([$existing['id']]);
+                $q=$db->prepare("SELECT id FROM sd_dealer_access_requests WHERE user_id=? AND status='email_pending' ORDER BY id DESC LIMIT 1 FOR UPDATE");$q->execute([$existing['id']]);
                 if($pending=$q->fetch())queue_dealer_confirmation($db,$config,$existing,(int)$pending['id']);
             }
             $db->commit();dispatch_mail($db,$config);reply(200,$response);
         }
-        $q=$db->prepare('INSERT INTO sd_users(first_name,last_name,email,email_normalized) VALUES(?,?,?,?)');$q->execute([$v['first_name'],$v['last_name'],$email,$email]);$userId=(int)$db->lastInsertId();
-        $q=$db->prepare('INSERT INTO sd_dealer_access_requests(user_id,first_name,last_name,company_name,street,house_number,postal_code,city,country,phone,language,privacy_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');
-        $q->execute([$userId,$v['first_name'],$v['last_name'],$v['company'],$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country'],$v['phone']?:null,$language,'dealer-access-2026-10']);$requestId=(int)$db->lastInsertId();
+        $q=$db->prepare("INSERT INTO sd_users(first_name,last_name,email,email_normalized,password_hash,password_set_at,login_realm) VALUES(?,'',?,?,?,UTC_TIMESTAMP(6),'dealer')");
+        $q->execute([$v['contact_name'],$email,$email,password_hash($data['password'],PASSWORD_DEFAULT)]);$userId=(int)$db->lastInsertId();
+        $q=$db->prepare("INSERT INTO sd_dealer_access_requests(user_id,first_name,last_name,company_name,street,house_number,postal_code,city,country,phone,language,privacy_version,dealer_number,vat_id,contact_name,terms_version,terms_accepted_at) VALUES(?,?,'',?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(6))");
+        $q->execute([$userId,$v['contact_name'],$v['company'],$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country'],$v['phone']?:null,$v['language'],'dealer-access-2026-12-01',$v['dealer_number'],$v['vat_id']?:null,$v['contact_name'],'dealer-terms-2026-12-01']);$requestId=(int)$db->lastInsertId();
         queue_dealer_confirmation($db,$config,['id'=>$userId,'email'=>$email],$requestId);
+        $recipient=$config['dealer_approval_email']??'';if($recipient==='')throw new \RuntimeException('Approval recipient unavailable.');
+        $lines=["Eine neue Anfrage für den SMARTDOCK Händlerbereich ist eingegangen.","","Firma: ".$v['company'],"Händlernummer: ".$v['dealer_number'],"Ansprechpartner: ".$v['contact_name'],"E-Mail: ".$email,"USt-ID: ".$v['vat_id'],"Anschrift: ".$v['street'].' '.$v['house_number'].', '.$v['postal_code'].' '.$v['city'].', '.$v['country'],"Telefon: ".$v['phone'],"","Bitte melde dich im Adminbereich an und prüfe vor der Freigabe, ob die angegebene Händlernummer zur Firma gehört. Die E-Mail-Adresse muss ebenfalls bestätigt sein.",$config['origin'].'/admin/?bereich=dealer-data#dealer-requests'];
+        queue_mail($db,$config,'dealer_approval_notification',$recipient,'SMARTDOCK: Neue Händlerbereich-Anfrage – Händlernummer prüfen',implode("\n",$lines),'dealer-request-received-'.$requestId,$userId);
         $db->commit();
     }catch(\PDOException $error){if($db->inTransaction())$db->rollBack();if($error->getCode()!=='23000')throw $error;reply(200,$response);}
     catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
@@ -121,6 +146,7 @@ function confirm_dealer_request(\PDO $db,array $config,array $token,array $user)
     }
     $q=$db->prepare('INSERT INTO sd_dealer_memberships(dealer_id,user_id) VALUES(?,?)');$q->execute([$dealerId,$user['id']]);$membershipId=(int)$db->lastInsertId();
     $q=$db->prepare("UPDATE sd_dealer_access_requests SET status='pending',membership_id=? WHERE id=?");$q->execute([$membershipId,$request['id']]);
+    if(!empty($request['terms_version']))return;
     $approval=access_token($db,(int)$user['id'],'approve_membership',$membershipId,(int)$request['id'],168);
     $lines=['Neue bestätigte Händler-Zugangsanfrage.',''];
     foreach(['first_name'=>'Vorname','last_name'=>'Nachname','company_name'=>'Unternehmen','street'=>'Straße','house_number'=>'Hausnummer','postal_code'=>'PLZ','city'=>'Stadt','country'=>'Land','phone'=>'Telefon'] as $key=>$label)$lines[]=$label.': '.($request[$key]??'');
@@ -135,11 +161,15 @@ function approve_dealer_membership(\PDO $db,array $config,int $id,array $staff):
     if($membership['status']==='approved')return;
     $q=$db->prepare("UPDATE sd_dealer_memberships SET status='approved',decided_at=UTC_TIMESTAMP(6),decided_by=? WHERE id=?");$q->execute([$staff['id'],$id]);
     $q=$db->prepare("UPDATE sd_dealer_access_requests SET status='approved' WHERE membership_id=?");$q->execute([$id]);
+    $q=$db->prepare("UPDATE sd_users SET status='active' WHERE id=? AND login_realm='dealer' AND status='invited' AND email_verified_at IS NOT NULL AND password_hash IS NOT NULL");$q->execute([$membership['user_id']]);
     audit($db,(int)$staff['id'],'membership.decision','membership',$id,['from'=>$membership['status'],'to'=>'approved']);
     require_once __DIR__.'/newsletter-enrollment.php';
     enroll_newsletter($db,$membership['email'],'de','dealer-enrollment-2026-11-02','Automatische Aufnahme bei Freigabe eines Händlerzugangs. Bestehende Abmeldungen bleiben erhalten.');
     if(empty($membership['password_hash']))queue_dealer_password($db,$config,['id'=>$membership['user_id'],'email'=>$membership['email'],'password_hash'=>$membership['password_hash']]);
-    else queue_mail($db,$config,'dealer_decision',$membership['email'],'SMARTDOCK: Dein Händlerzugang ist freigegeben',"Dein Händlerzugang wurde freigegeben. Willkommen im Händlerbereich!\n\nMelde dich mit deiner E-Mail-Adresse und deinem selbst gewählten Händlerpasswort an:\n".$config['origin'].'/haendlerbereich/','dealer-approved-'.$id.'-'.bin2hex(random_bytes(8)),(int)$membership['user_id']);
+    else {
+        $q=$db->prepare('SELECT language FROM sd_dealer_access_requests WHERE membership_id=?');$q->execute([$id]);$language=$q->fetchColumn()?:'de';$copy=dealer_request_messages($language);
+        queue_mail($db,$config,'dealer_decision',$membership['email'],'SMARTDOCK: '.$copy[6],$copy[7]."\n\n".$config['origin'].($language==='de'?'':'/'.$language).'/haendlerbereich/','dealer-approved-'.$id.'-'.bin2hex(random_bytes(8)),(int)$membership['user_id']);
+    }
 }
 function access_form(string $button,string $extra=''): string {return '<form method="post"><input type="hidden" name="csrf" value="'.access_escape($_SESSION['csrf']).'">'.$extra.'<button class="primary-button" style="background:#bceb02;border-color:#bceb02;color:#1d1d1b;white-space:normal">'.access_escape($button).'</button></form>';}
 function access_token_page(array $config,string $action): never {
@@ -154,6 +184,8 @@ function access_token_page(array $config,string $action): never {
     $purpose=$action==='dealer-confirm'?['verify_email']:($action==='dealer-approve'?['approve_membership']:['set_password','reset_password']);
     $q=$db->prepare("SELECT t.*,u.email,u.email_normalized,u.status AS user_status,u.email_verified_at FROM sd_user_tokens t JOIN sd_users u ON u.id=t.user_id WHERE t.token_hash=? AND t.consumed_at IS NULL AND t.revoked_at IS NULL AND t.expires_at>UTC_TIMESTAMP(6)");$q->execute([$hash]);$token=$q->fetch();
     if(!$token||!in_array($token['purpose'],$purpose,true)||$token['user_status']==='suspended'||($action==='dealer-confirm'&&!$token['access_request_id']))access_html(403,'Link nicht gültig','<p>Der Link ist abgelaufen oder wurde bereits verwendet. Bitte einen neuen Link anfordern.</p>');
+    $requestLanguage='de';if($action==='dealer-confirm'){$q=$db->prepare('SELECT language FROM sd_dealer_access_requests WHERE id=?');$q->execute([$token['access_request_id']]);$requestLanguage=$q->fetchColumn()?:'de';}
+    $requestCopy=dealer_request_messages($requestLanguage);
     $staff=null;
     if($action==='dealer-approve') {
         $staff=current_user($db,$config);
@@ -190,11 +222,12 @@ function access_token_page(array $config,string $action): never {
                 $q=$db->prepare('UPDATE sd_user_tokens SET consumed_at=UTC_TIMESTAMP(6) WHERE id=?');$q->execute([$fresh['id']]);$db->commit();
                 unset($_SESSION['access-token-'.$action]);session_regenerate_id(true);dispatch_mail($db,$config);
                 $text=$action==='dealer-confirm'?'Deine E-Mail-Adresse ist bestätigt. Du erhältst in Kürze eine Antwort auf deine Zugangsanfrage.':($action==='dealer-approve'?'Der persönliche Mitarbeiterzugang ist freigegeben. Die Person erhält eine E-Mail zum Festlegen des Passworts.':'Dein Passwort wurde gespeichert. Du kannst dich jetzt im Händlerbereich anmelden.');
+                if($action==='dealer-confirm')access_html(200,$requestCopy[3],'<p>'.access_escape($requestCopy[4]).'</p><p><a href="'.($requestLanguage==='de'?'':'/'.$requestLanguage).'/haendlerbereich/">'.access_escape($requestCopy[5]).'</a></p>');
                 access_html(200,'Erfolgreich','<p>'.access_escape($text).'</p><p><a href="/haendlerbereich/">Zum Händlerbereich</a></p>');
             }catch(\Throwable $exception){if($db->inTransaction())$db->rollBack();throw $exception;}
         }
     }
-    $title=$action==='dealer-confirm'?'E-Mail bestätigen':($action==='dealer-approve'?'Mitarbeiter freischalten':'Passwort festlegen');
+    $title=$action==='dealer-confirm'?$requestCopy[0]:($action==='dealer-approve'?'Mitarbeiter freischalten':'Passwort festlegen');
     $extra=$action==='dealer-password'?'<label>Neues Passwort<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><label>Passwort wiederholen<input name="repeat" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>':'';
     access_html(200,$title,'<p>'.access_escape($token['email']).'</p>'.$error.access_form($title,$extra));
 }

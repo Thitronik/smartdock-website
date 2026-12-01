@@ -38,8 +38,8 @@ test('Navigation unter Pages verdoppelt den Präfix nicht und verändert keine f
 test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle historischen Seiten', async () => {
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
-  assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 122);
-  assert.equal(root.size, 234);
+  assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 127);
+  assert.equal(root.size, 242);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -205,7 +205,7 @@ test('Newsletter, Seitentitel und Brotkrumen fallen in NL und ES nicht auf Deuts
       if (key !== 'newsletter_label') assert.notEqual(dict[key], de[key], name + ' ist deutsch: ' + key);
     }
   }
-  for (const text of ['s?"Functies - SMARTDOCK":o?"Funciones - SMARTDOCK"', 's?"Home":o?"Inicio":"Startseite"', 's?"Functies":o?"Funciones":"Funktionen"',
+  for (const text of ['s?"Functies - SMARTDOCK":o?"Funciones - SMARTDOCK"', 's?"Startpagina":o?"Inicio":"Startseite"', 's?"Functies":o?"Funciones":"Funktionen"',
     'o("Installation - SMARTDOCK","Installation - SMARTDOCK","Installation - SMARTDOCK","Installatie - SMARTDOCK","Instalación - SMARTDOCK")'])
     assert.ok(bundle.includes(text), 'Fehlt: ' + text);
 });
@@ -438,4 +438,24 @@ test('BOOTE-Vorschau öffnet einen beschrifteten Dialog und lädt den PDF-Betrac
    let cancelled=false;dialog.props.onCancel({preventDefault:()=>{cancelled=true;}});assert.ok(cancelled);assert.equal(open,false);
   }
  }finally{if(previousWindow===undefined)delete global.window;else global.window=previousWindow;}
+});
+
+
+test('Händleranfrage enthält fünf Sprachfassungen und ausschließlich indirekt verlinkte Nutzungsbedingungen', async () => {
+  const files=await createOutput();
+  const copy=JSON.parse(files.get('data/dealer-registration.json')).items;
+  assert.deepEqual(copy.map(item=>item.language),['de','en','fr','nl','es']);
+  for(const item of copy){
+    assert.equal(item.labels.length,26);
+    assert.equal(item.terms.length,6);
+    assert.ok(item.labels.every(label=>label.trim()));
+    const name=(item.language==='de'?'':item.language+'/')+'haendlerbereich/nutzungsbedingungen/index.html';
+    const html=files.get(name).toString();
+    assert.match(html,/noindex,nofollow/);
+    assert.ok(html.includes(item.labels[16]));
+    for(const [path,bytes] of files)if(path.endsWith('.html')&&path!==name)assert.ok(!bytes.toString().includes('/haendlerbereich/nutzungsbedingungen/'),path);
+  }
+  const countries=JSON.parse(files.get('data/dealer-countries.json')).items;
+  assert.equal(new Set(countries.map(country=>country.code)).size,countries.length);
+  assert.ok(countries.some(country=>country.code==='NONEU'));
 });
