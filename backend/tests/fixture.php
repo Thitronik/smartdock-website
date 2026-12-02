@@ -33,6 +33,7 @@ if(count($argv)===1){
  echo json_encode(['bootstrapToken'=>$token],JSON_THROW_ON_ERROR);exit;
 }
 $config=require $root.'/config.php';
+if(in_array('--legacy-dealer-request',$argv,true)){$db->exec("UPDATE sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id SET r.status='email_pending' WHERE u.email_normalized='applicant@thitronik.de' AND r.status='pending'");echo '{}';exit;}
 if(in_array('--public-status',$argv,true)){
  echo json_encode(['newsletter'=>$db->query('SELECT email,status FROM sd_newsletter_subscribers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),'contacts'=>(int)$db->query('SELECT COUNT(*) FROM sd_contact_requests')->fetchColumn(),'configurations'=>$db->query('SELECT public_reference,selection_json,price_snapshot_json,status FROM sd_configuration_requests')->fetchAll(PDO::FETCH_ASSOC)]);exit;
 }

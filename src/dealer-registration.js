@@ -50,11 +50,12 @@ export async function mountDealerRegistration(root, language) {
     busy = true;
     const button = form.querySelector('button[type=submit]');
     button.disabled = true;
+    status.dataset.state = 'sending';
     status.textContent = t[20];
     const data = Object.fromEntries(new FormData(form));
     data.terms = form.elements.terms.checked;
     data.language = language;
-    data.terms_version = 'dealer-terms-2026-12-01';
+    data.terms_version = 'dealer-terms-2026-12-02';
     try {
       const sessionResponse = await fetch('/api/index.php?action=session&portal=dealer',{credentials:'same-origin',cache:'no-store'});
       if (!sessionResponse.ok) throw Error();
@@ -64,12 +65,16 @@ export async function mountDealerRegistration(root, language) {
       });
       const result = await response.json();
       if (!response.ok) {
+        status.dataset.state = 'error';
         status.textContent = result.code === 'invalid_fields' ? t[23] : t[22];
         return;
       }
       form.reset();
+      status.dataset.state = 'success';
       status.textContent = t[21];
-    } catch { status.textContent = t[22]; }
+      status.tabIndex = -1;
+      status.focus();
+    } catch { status.dataset.state = 'error'; status.textContent = t[22]; }
     finally {
       data.password = ''; data.repeat = '';
       password.value = ''; repeat.value = '';

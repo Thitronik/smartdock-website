@@ -45,3 +45,9 @@ Die Händleranfrage verwendet einen dunklen, tastaturbedienbaren Combobox-Picker
 ## Getrennte Kontaktnamen
 
 Unter Firma und Händlernummer folgen Name (Nachname) und Vorname als getrennte Pflichtfelder. USt-ID bleibt optional und folgt direkt auf Land. Alle fünf Sprachen sind angepasst. Die API schreibt beide Namen getrennt in Benutzer und Anfrage; die Adminbenachrichtigung enthält ebenfalls beide Angaben. Bestehende Anfragen bleiben unverändert, keine weitere Datenbankmigration nötig. Die Integration prüft beide Pflichtfelder und die gespeicherten Werte.
+
+## Korrektur vom 02.12.2026: direkte Adminfreigabe
+
+Der Nutzer hat den E-Mail-Bestätigungsschritt für Händleranfragen durch die ausdrückliche Adminfreigabe ersetzt. Neue Anfragen sind unmittelbar freigebbar; bisherige email_pending-Anfragen werden ebenfalls unterstützt. Der neue Button lautet „Für den Händlerbereich freischalten“. Die Detailkarte ist mittig ausgerichtet. Nach manueller Prüfung von Firma/Händlernummer erfolgt die eindeutige Zuordnung über die Domain der öffentlichen Firmenadresse, einschließlich thitronik.de. Mehrdeutige und allgemeine Mailanbieter-Domains sowie fehlende Treffer führen zum bestehenden internen Container „weitere Zugänge“. Es wird keine neue öffentliche Firma aus einer Zugangsanfrage angelegt.
+
+Die Freigabe erfolgt transaktional, protokolliert die administrative Bestätigung des Händlerkontos, lässt Adminrollen/MFA unverändert und verschickt die Freischaltungs-Mail in der Anfragesprache. Wiederholung einer bereits erfolgten Freigabe erzeugt keine weitere Mail. Bestehende Passwörter werden erhalten. Nutzungsbedingungen-Prozesshinweis ist für alle fünf Sprachen angepasst (Version 2026-12-02); vorhandene Zustimmungen bleiben gespeichert. Keine Datenbankmigration erforderlich.
