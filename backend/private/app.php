@@ -130,6 +130,16 @@ function run(array $config): never {
     if($action==='staff-invite'){staff_invite($db,$config,$user,$data);}
     if($action==='staff-delete'){staff_delete($db,$config,$user,$data);}
     if($action==='staff-revoke'){staff_revoke($db,$config,$user,$data);}
+    if($action==='dealer-request-approve') {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$id)reply(400,['error'=>'Händleranfrage fehlt.']);
+        $db->beginTransaction();
+        try{approve_dealer_request($db,$config,$id,$user);$db->commit();}
+        catch(\InvalidArgumentException $error){if($db->inTransaction())$db->rollBack();reply(400,['error'=>$error->getMessage()]);}
+        catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+        dispatch_mail($db,$config);reply(200,['ok'=>true]);
+    }
     if($action==='dealer-confirmation-resend'){dealer_confirmation_reminder($db,$config,$user,$data);}
     if($action==='configuration-status') {
         require_staff($user,['admin','approver']);

@@ -24,7 +24,7 @@
         "Verwende 12 bis 72 Zeichen für dein Passwort.",
         "Bitte gib zweimal dasselbe Passwort ein.",
         "Deine Anfrage wird gesendet …",
-        "Wenn eine neue Anfrage möglich ist, erhältst du eine E-Mail zur Bestätigung. Nach deiner Bestätigung prüfen wir deine Händlernummer und schalten deinen Zugang frei.",
+        "Vielen Dank – Ihre Anfrage wurde gesendet. Wir prüfen Ihre Händlerdaten und informieren Sie per E-Mail, sobald Ihr Händlerbereich-Zugang freigeschaltet ist.",
         "Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.",
         "Bitte prüfe die Pflichtfelder und akzeptiere die Nutzungsbedingungen.",
         "Zugang für SMARTDOCK Händler. Bitte trage die bei Thitronik hinterlegte Händlernummer ein.",
@@ -38,7 +38,7 @@
         ],
         [
           "Anfrage und Freigabe",
-          "Gib vollständige und zutreffende Unternehmens- und Kontaktdaten sowie deine Händlernummer an. Nach der Bestätigung deiner E-Mail-Adresse prüft SMARTDOCK deine Anfrage und deine Händlernummer. Der Zugriff ist erst nach ausdrücklicher Freigabe möglich. Das Absenden der Anfrage begründet keinen Anspruch auf Freischaltung."
+          "Gib vollständige und zutreffende Unternehmens- und Kontaktdaten sowie deine Händlernummer an. SMARTDOCK prüft deine Anfrage und deine Händlernummer. Der Zugriff ist erst nach ausdrücklicher Freigabe durch SMARTDOCK möglich. Du wirst über die Freigabe per E-Mail informiert. Das Absenden der Anfrage begründet keinen Anspruch auf Freischaltung."
         ],
         [
           "Persönlicher Zugang",
@@ -82,7 +82,7 @@
         "Use 12 to 72 characters for your password.",
         "Please enter the same password twice.",
         "Sending your request …",
-        "If a new request is possible, you will receive a confirmation email. Once confirmed, we will check your dealer number and approve your access.",
+        "Thank you – your request has been sent. We will check your dealer details and email you when your dealer access is activated.",
         "Your request could not be sent. Please try again.",
         "Please check the required fields and accept the terms of use.",
         "Access for SMARTDOCK dealers. Please enter the dealer number registered with Thitronik.",
@@ -96,7 +96,7 @@
         ],
         [
           "Application and approval",
-          "Provide complete and accurate company and contact details, including your dealer number. After you confirm your email address, SMARTDOCK reviews your request and dealer number. Access requires express approval. Submitting a request does not create an entitlement to access."
+          "Provide complete and accurate company and contact details and your dealer number. SMARTDOCK will check your request and dealer number. Access is available only after explicit approval by SMARTDOCK. You will be notified by email. Submitting a request does not create an entitlement to access."
         ],
         [
           "Personal account",
@@ -140,7 +140,7 @@
         "Utilisez entre 12 et 72 caractères pour votre mot de passe.",
         "Veuillez saisir deux fois le même mot de passe.",
         "Envoi de votre demande …",
-        "Si une nouvelle demande est possible, vous recevrez un e-mail de confirmation. Après votre confirmation, nous vérifierons votre numéro de revendeur et validerons votre accès.",
+        "Merci, votre demande a été envoyée. Nous vérifierons vos informations et vous informerons par e-mail dès que votre accès revendeur sera activé.",
         "Votre demande n’a pas pu être envoyée. Veuillez réessayer.",
         "Veuillez vérifier les champs obligatoires et accepter les conditions d’utilisation.",
         "Accès réservé aux revendeurs SMARTDOCK. Veuillez indiquer votre numéro de revendeur enregistré auprès de Thitronik.",
@@ -154,7 +154,7 @@
         ],
         [
           "Demande et validation",
-          "Veuillez fournir des informations complètes et exactes sur votre entreprise et vos coordonnées, ainsi que votre numéro de revendeur. Après confirmation de votre adresse e-mail, SMARTDOCK examine votre demande et votre numéro de revendeur. L’accès nécessite une validation expresse. L’envoi d’une demande ne confère aucun droit à l’ouverture d’un accès."
+          "Veuillez fournir des informations exactes et complètes sur votre entreprise, vos coordonnées et votre numéro de revendeur. SMARTDOCK vérifiera votre demande et votre numéro de revendeur. L’accès nécessite une validation explicite de SMARTDOCK. Vous en serez informé par e-mail. L’envoi d’une demande ne crée aucun droit à l’activation."
         ],
         [
           "Compte personnel",
@@ -198,7 +198,7 @@
         "Gebruik 12 tot 72 tekens voor je wachtwoord.",
         "Vul tweemaal hetzelfde wachtwoord in.",
         "Je aanvraag wordt verstuurd …",
-        "Als een nieuwe aanvraag mogelijk is, ontvang je een bevestigingsmail. Na je bevestiging controleren we je dealernummer en keuren we je toegang goed.",
+        "Bedankt – je aanvraag is verzonden. We controleren je gegevens en sturen je een e-mail zodra je dealertoegang is geactiveerd.",
         "Je aanvraag kon niet worden verstuurd. Probeer het opnieuw.",
         "Controleer de verplichte velden en accepteer de gebruiksvoorwaarden.",
         "Toegang voor SMARTDOCK-dealers. Vul het bij Thitronik geregistreerde dealernummer in.",
@@ -212,7 +212,7 @@
         ],
         [
           "Aanvraag en goedkeuring",
-          "Geef volledige en juiste bedrijfs- en contactgegevens op, inclusief je dealernummer. Nadat je je e-mailadres hebt bevestigd, beoordeelt SMARTDOCK je aanvraag en je dealernummer. Toegang is pas mogelijk na uitdrukkelijke goedkeuring. Het indienen van een aanvraag geeft geen recht op toegang."
+          "Vul volledige en juiste bedrijfs- en contactgegevens en je dealernummer in. SMARTDOCK controleert je aanvraag en dealernummer. Toegang is pas mogelijk na uitdrukkelijke goedkeuring door SMARTDOCK. Je krijgt hierover een e-mail. Een aanvraag geeft geen recht op toegang."
         ],
         [
           "Persoonlijk account",
@@ -256,7 +256,7 @@
         "Utiliza entre 12 y 72 caracteres para tu contraseña.",
         "Introduce la misma contraseña dos veces.",
         "Enviando tu solicitud …",
-        "Si es posible realizar una nueva solicitud, recibirás un correo de confirmación. Tras tu confirmación, comprobaremos tu número de distribuidor y aprobaremos tu acceso.",
+        "Gracias, tu solicitud se ha enviado. Comprobaremos tus datos y te avisaremos por correo cuando se active tu acceso de distribuidor.",
         "No se ha podido enviar la solicitud. Inténtalo de nuevo.",
         "Comprueba los campos obligatorios y acepta las condiciones de uso.",
         "Acceso para distribuidores SMARTDOCK. Introduce el número de distribuidor registrado en Thitronik.",
@@ -270,7 +270,7 @@
         ],
         [
           "Solicitud y aprobación",
-          "Facilita datos completos y correctos de la empresa y de contacto, incluido tu número de distribuidor. Tras confirmar tu correo electrónico, SMARTDOCK revisará tu solicitud y tu número de distribuidor. El acceso requiere aprobación expresa. El envío de una solicitud no genera derecho de acceso."
+          "Facilita datos completos y correctos de la empresa, de contacto y tu número de distribuidor. SMARTDOCK comprobará tu solicitud y tu número de distribuidor. El acceso requiere la aprobación expresa de SMARTDOCK. Recibirás una notificación por correo. Enviar una solicitud no otorga derecho a la activación."
         ],
         [
           "Cuenta personal",

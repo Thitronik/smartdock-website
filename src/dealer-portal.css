@@ -45,3 +45,5 @@
 #portal .country-option.is-active{background:hsl(var(--accent));color:hsl(var(--accent-foreground))}
 #portal .country-option[aria-selected=true]{color:#bceb02}
 #portal .country-option[aria-selected=true]::after{content:'✓';position:absolute;right:10px}
+
+#portal .registration-status[data-state=success]{margin-top:24px;padding:18px;border:1px solid #bceb02;border-radius:12px;background:#bceb0212;color:hsl(var(--foreground));text-align:center;line-height:1.6}#portal .registration-status:focus{outline:none}
