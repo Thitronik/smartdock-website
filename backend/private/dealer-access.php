@@ -173,7 +173,7 @@ function approve_dealer_request(\PDO $db,array $config,int $id,array $staff): vo
     $q=$db->prepare("UPDATE sd_users SET email_verified_at=COALESCE(email_verified_at,UTC_TIMESTAMP(6)) WHERE id=? AND login_realm='dealer'");$q->execute([$request['user_id']]);
     $q=$db->prepare("UPDATE sd_dealer_access_requests SET membership_id=?,status='pending' WHERE id=?");$q->execute([$membershipId,$id]);
     $q=$db->prepare("UPDATE sd_user_tokens SET revoked_at=UTC_TIMESTAMP(6) WHERE access_request_id=? AND purpose IN ('verify_email','approve_membership') AND consumed_at IS NULL AND revoked_at IS NULL");$q->execute([$id]);
-    audit($db,(int)$staff['id'],'dealer.request_approved','access_request',$id,['dealer_id'=>$dealerId,'email_link_replaced_by_admin_approval'=>true]);
+    audit($db,(int)$staff['id'],'dealer.request_approved','user',(int)$request['user_id'],['request_id'=>$id,'dealer_id'=>$dealerId,'email_link_replaced_by_admin_approval'=>true]);
     approve_dealer_membership($db,$config,$membershipId,$staff);
 }
 function approve_dealer_membership(\PDO $db,array $config,int $id,array $staff): void {
