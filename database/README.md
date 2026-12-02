@@ -110,3 +110,7 @@ enthält nur erfundene Beispieldaten; echte Konten werden erst auf Hetzner einge
 ## Getrennte Loginbereiche – Migration 007
 
 [007_separate_login_realms.sql](migrations/007_separate_login_realms.sql) ergänzt getrennte Admin- und Händlerkonten mit eigener E-Mail-Eindeutigkeit pro Bereich. Erst nach vollständigem Test und Datenbanksicherung einmalig zusammen mit dem zugehörigen Backend aktivieren. DDL wird nicht vollständig zurückgerollt; bei Fehlern stoppen und den gesicherten Zustand wiederherstellen. Bestehende Adminpasswörter und reine Händlerpasswörter bleiben erhalten. Gemischte Konten benötigen anschließend einen eigenen Händler-Passwortlink.
+
+## Händlernummer – Migration 010
+
+010_dealer_number.sql ergänzt die interne Händlernummer der Firma. Vor dem Backend-Update pro Zielsystem sichern und einmalig ausführen. Eindeutige Nummern bereits freigegebener Anfragen werden übernommen; widersprüchliche Angaben bleiben zur manuellen Prüfung leer. Keine Nummern öffentlich im Händlerfinder.

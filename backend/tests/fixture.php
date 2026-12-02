@@ -21,6 +21,7 @@ if(count($argv)===1){
  if($db->query("SELECT password_hash FROM sd_users WHERE email_normalized='legacy@example.invalid'")->fetchColumn()!=='unchanged-dealer-hash')throw new RuntimeException('Legacy dealer password changed.');
  $db->exec(file_get_contents(__DIR__.'/../../database/migrations/008_employee_invitations.sql'));
  $db->exec(file_get_contents(__DIR__.'/../../database/migrations/009_dealer_registration.sql'));
+ $db->exec(file_get_contents(__DIR__.'/../../database/migrations/010_dealer_number.sql'));
  // Reset synthetic migration evidence only, in this isolated disposable CI database.
  $db->exec('SET FOREIGN_KEY_CHECKS=0');foreach($db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table)$db->exec('TRUNCATE TABLE `'.str_replace('`','``',$table).'`');$db->exec('SET FOREIGN_KEY_CHECKS=1');
  foreach(['state','sessions','mfa'] as $folder)mkdir($root.'/'.$folder,0700);

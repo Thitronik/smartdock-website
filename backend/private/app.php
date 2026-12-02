@@ -117,7 +117,7 @@ function run(array $config): never {
         reply(200, [
             'user'=>public_user($user),
             'staffManagement'=>staff_management_snapshot($db,$config,$user),
-            'dealers'=>$db->query('SELECT id,source_system,source_id,company_name,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude,status,finder_status FROM sd_dealer ORDER BY company_name')->fetchAll(),
+            'dealers'=>$db->query('SELECT id,source_system,source_id,dealer_number,company_name,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude,status,finder_status FROM sd_dealer ORDER BY company_name')->fetchAll(),
             'memberships'=>$db->query('SELECT m.id,m.dealer_id,m.user_id,m.status,m.position,m.phone,u.first_name,u.last_name,u.email,u.status AS user_status FROM sd_dealer_memberships m JOIN sd_users u ON u.id=m.user_id ORDER BY m.requested_at DESC')->fetchAll(),
             'extraInvitations'=>$db->query("SELECT i.id,i.email,i.expires_at,o.status AS mail_status FROM sd_dealer_invitations i JOIN sd_dealer d ON d.id=i.dealer_id LEFT JOIN sd_mail_outbox o ON o.deduplication_key=CONCAT('dealer-invitation-',i.id) WHERE d.source_system='smartdock-internal' AND d.source_id='extra-access' AND i.consumed_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC")->fetchAll(),
             'requests'=>$db->query("SELECT r.*,u.email FROM sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id ORDER BY r.created_at DESC")->fetchAll(),
@@ -139,6 +139,20 @@ function run(array $config): never {
         catch(\InvalidArgumentException $error){if($db->inTransaction())$db->rollBack();reply(400,['error'=>$error->getMessage()]);}
         catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
         dispatch_mail($db,$config);reply(200,['ok'=>true]);
+    }
+    if($action==='dealer-request-number') {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        try{$number=access_field($data,'dealer_number',100,true);}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte eine Händlernummer mit maximal 100 Zeichen eingeben.']);}
+        if(!$id)reply(400,['error'=>'Händleranfrage fehlt.']);
+        $db->beginTransaction();
+        try{
+            $q=$db->prepare('SELECT user_id,status,dealer_number FROM sd_dealer_access_requests WHERE id=? FOR UPDATE');$q->execute([$id]);$old=$q->fetch();
+            if(!$old||!in_array($old['status'],['pending','email_pending','approved'],true)){$db->rollBack();reply(409,['error'=>'Diese Händleranfrage kann nicht mehr bearbeitet werden.']);}
+            $q=$db->prepare('UPDATE sd_dealer_access_requests SET dealer_number=? WHERE id=?');$q->execute([$number,$id]);
+            audit($db,(int)$user['id'],'dealer.request_number_updated','user',(int)$old['user_id'],['request_id'=>$id,'before'=>$old['dealer_number'],'after'=>$number]);$db->commit();
+        }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        reply(200,['ok'=>true]);
     }
     if($action==='dealer-confirmation-resend'){dealer_confirmation_reminder($db,$config,$user,$data);}
     if($action==='configuration-status') {
@@ -164,7 +178,7 @@ function run(array $config): never {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id&&$action!=='dealer-create')reply(400,['error'=>'Firma fehlt.']);
         try {
-            $v=[];foreach(['company_name'=>254,'original_address'=>2000,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country_code'=>2,'public_email'=>254,'public_phone'=>100,'website'=>2048] as $key=>$max)$v[$key]=access_field($data,$key,$max,in_array($key,['company_name','country_code'],true));
+            $v=[];foreach(['company_name'=>254,'dealer_number'=>100,'original_address'=>2000,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country_code'=>2,'public_email'=>254,'public_phone'=>100,'website'=>2048] as $key=>$max)$v[$key]=access_field($data,$key,$max,in_array($key,['company_name','country_code'],true));
             $v['country_code']=strtoupper($v['country_code']);if(!preg_match('/\A[A-Z]{2}\z/D',$v['country_code']))throw new \InvalidArgumentException();
             if($v['public_email']!=='')$v['public_email']=normalized_email($v['public_email']);
             if($v['website']!==''&&(!filter_var($v['website'],FILTER_VALIDATE_URL)||!in_array(strtolower(parse_url($v['website'],PHP_URL_SCHEME)??''),['http','https'],true)))throw new \InvalidArgumentException();
@@ -174,15 +188,16 @@ function run(array $config): never {
         if($action==='dealer-create') {
             try{$inviteEmail=normalized_email(access_field($data,'invite_email',254));}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte die E-Mail-Adresse für die Einladung eingeben.']);}
             $db->beginTransaction();
-            try{$q=$db->prepare('INSERT INTO sd_dealer(company_name,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)');$q->execute([...array_values($v),$lat,$lng]);$id=(int)$db->lastInsertId();queue_dealer_invitation($db,$config,$id,$inviteEmail,(int)$user['id']);audit($db,(int)$user['id'],'dealer.created','dealer',$id,[]);$db->commit();}
+            try{$q=$db->prepare('INSERT INTO sd_dealer(company_name,dealer_number,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');$q->execute([...array_values($v),$lat,$lng]);$id=(int)$db->lastInsertId();queue_dealer_invitation($db,$config,$id,$inviteEmail,(int)$user['id']);audit($db,(int)$user['id'],'dealer.created','dealer',$id,[]);$db->commit();}
             catch(\InvalidArgumentException $e){if($db->inTransaction())$db->rollBack();reply(409,['error'=>$e->getMessage()]);}
             catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
             dispatch_mail($db,$config);reply(200,['ok'=>true]);
         }
         $db->beginTransaction();
         try {
-            $q=$db->prepare('SELECT id FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);if(!$q->fetch()){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
-            $q=$db->prepare('UPDATE sd_dealer SET company_name=?,original_address=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_email=?,public_phone=?,website=?,latitude=?,longitude=? WHERE id=?');
+            $q=$db->prepare('SELECT id,dealer_number FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$existing=$q->fetch();if(!$existing){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            if(!array_key_exists('dealer_number',$data))$v['dealer_number']=$existing['dealer_number'];
+            $q=$db->prepare('UPDATE sd_dealer SET company_name=?,dealer_number=?,original_address=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_email=?,public_phone=?,website=?,latitude=?,longitude=? WHERE id=?');
             $q->execute([...array_values($v),$lat,$lng,$id]);audit($db,(int)$user['id'],'dealer.updated','dealer',$id,['fields'=>array_keys($v)]);$db->commit();
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
         reply(200,['ok'=>true]);

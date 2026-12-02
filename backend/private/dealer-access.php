@@ -158,6 +158,10 @@ function approve_dealer_request(\PDO $db,array $config,int $id,array $staff): vo
     if(!in_array($request['status'],['pending','email_pending'],true))throw new \InvalidArgumentException('Diese Anfrage ist nicht mehr offen.');
     $dealerId=matching_dealer_domain($request['email'],$db->query("SELECT id,public_email FROM sd_dealer WHERE status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')")->fetchAll());
     if($dealerId===null)$dealerId=independent_access_container($db);
+    // A verified company number is never silently overwritten by another applicant.
+    if(!empty($request['dealer_number'])){
+        $q=$db->prepare("UPDATE sd_dealer SET dealer_number=? WHERE id=? AND (dealer_number IS NULL OR dealer_number='') AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$request['dealer_number'],$dealerId]);
+    }
     if($request['membership_id']){
         $q=$db->prepare('SELECT * FROM sd_dealer_memberships WHERE id=? AND user_id=? FOR UPDATE');$q->execute([$request['membership_id'],$request['user_id']]);$membership=$q->fetch();
         if(!$membership||$membership['status']!=='pending')throw new \InvalidArgumentException('Bitte den bestehenden Zugang separat verwalten.');
