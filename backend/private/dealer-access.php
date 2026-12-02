@@ -180,6 +180,18 @@ function approve_dealer_request(\PDO $db,array $config,int $id,array $staff): vo
     if(!empty($request['dealer_number'])){
         $q=$db->prepare("UPDATE sd_dealer SET dealer_number=? WHERE id=? AND (dealer_number IS NULL OR dealer_number='') AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$request['dealer_number'],$dealerId]);
     }
+    $q=$db->prepare('SELECT * FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$dealerId]);$company=$q->fetch();
+    if($company&&($company['source_system']??'')!=='smartdock-internal'){
+        $address=dealer_address_fields($company);
+        if(trim((string)($company['original_address']??''))===''&&!array_filter([$company['street'],$company['house_number'],$company['postal_code'],$company['city']])){
+            foreach(['street','house_number','postal_code','city'] as $key)$address[$key]=$request[$key]??'';
+            if(preg_match('/\\A[A-Z]{2}\\z/D',$request['country']??''))$address['country_code']=$request['country'];
+        }
+        if(!in_array('',array_map(fn($key)=>trim((string)($address[$key]??'')),['street','house_number','postal_code','city']),true)){
+            $q=$db->prepare('UPDATE sd_dealer SET street=?,house_number=?,postal_code=?,city=?,country_code=?,original_address=? WHERE id=?');
+            $q->execute([$address['street'],$address['house_number'],$address['postal_code'],$address['city'],$address['country_code'],dealer_address_text($address),$dealerId]);
+        }
+    }
     if($request['membership_id']){
         $q=$db->prepare('SELECT * FROM sd_dealer_memberships WHERE id=? AND user_id=? FOR UPDATE');$q->execute([$request['membership_id'],$request['user_id']]);$membership=$q->fetch();
         if(!$membership||$membership['status']!=='pending')throw new \InvalidArgumentException('Bitte den bestehenden Zugang separat verwalten.');

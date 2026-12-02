@@ -388,6 +388,16 @@ try{
  const duplicate=client('dealer');await duplicate.call('session');assert.equal((await duplicate.call('dealer-request',{...application,password:'Another-Fictional-Password!',repeat:'Another-Fictional-Password!'})).status,200);
  const originalPassword=client('dealer');await originalPassword.call('session');assert.equal((await originalPassword.call('login',{email:application.email,password:application.password})).status,200,'Duplicate request preserves the existing password');
  assert.equal((await admin.call('admin')).body.requests.filter(r=>r.email===application.email).length,1);
+ // Admin approval transfers submitted address fields to an empty real company only.
+ assert.equal((await admin.call('dealer-create',{company_name:'Address Transfer CI',country_code:'DE',public_email:'office@address-transfer.invalid',invite_email:'owner@address-transfer.invalid'})).status,200);
+ const addressApplicant=client('dealer');await addressApplicant.call('session');
+ assert.equal((await addressApplicant.call('dealer-request',{...application,email:'employee@address-transfer.invalid',language:'de'})).status,200);
+ const transferRequest=(await admin.call('admin')).body.requests.find(r=>r.email==='employee@address-transfer.invalid');
+ assert.equal((await admin.call('dealer-request-approve',{id:transferRequest.id})).status,200);
+ const transferCompany=(await admin.call('admin')).body.dealers.find(d=>d.company_name==='Address Transfer CI');
+ for(const field of ['street','house_number','postal_code','city'])assert.equal(transferCompany[field],application[field]);
+ assert.equal(transferCompany.original_address,'Example Street 5, 24340 Example City');
+ assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===1).original_address,'New Road 07, 01234 New City','Another employee request preserves the existing company address');
  const replay=client();await replay.call('session');assert.equal((await replay.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
  execFileSync(php,['backend/tests/fixture.php','--remove-proof'],{env});assert.equal((await admin.call('admin')).status,403,'Mail proof is checked on existing sessions');
  const noProof=client();await noProof.call('session');assert.equal((await noProof.call('login',{email:'marketing@thitronik.de',password:setup.password,otp:otp(secret)})).status,401);
