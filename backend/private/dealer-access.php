@@ -9,6 +9,24 @@ function access_field(array $data,string $key,int $max,bool $required=true): str
     if(($required&&$value==='')||strlen($value)>$max||preg_match('/[\x00-\x1F\x7F]/',$value))throw new \InvalidArgumentException('Invalid field.');
     return $value;
 }
+// Legacy imports stored a single address. Populate only unambiguous supported formats;
+// preserve all original data when parsing is not safe or structured fields already exist.
+function dealer_address_fields(array $dealer): array {
+    foreach(['street','house_number','postal_code','city'] as $key)if(trim((string)($dealer[$key]??''))!=='')return $dealer;
+    $raw=trim((string)($dealer['original_address']??''));$country=$dealer['country_code']??'';
+    $number='[0-9]+(?:[–-][0-9]+)?(?:\\s?[A-Za-z])?';
+    if(in_array($country,['DE','CH'],true)&&preg_match('/\\A(.+?)\\s+('.$number.'),\\s*([0-9]{4,5})\\s+([^,]+)(?:,\\s*(?:Deutschland|Germany|Schweiz|Switzerland))?\\z/u',$raw,$m))
+        return array_replace($dealer,['street'=>$m[1],'house_number'=>$m[2],'postal_code'=>$m[3],'city'=>trim($m[4])]);
+    if($country==='FR'&&preg_match('/\\A('.$number.')\\s+([^,]+),\\s*([0-9]{5})\\s+([^,]+)\\z/u',$raw,$m))
+        return array_replace($dealer,['street'=>trim($m[2]),'house_number'=>$m[1],'postal_code'=>$m[3],'city'=>trim($m[4])]);
+    return $dealer;
+}
+function dealer_address_text(array $dealer): string {
+    $street=trim(implode(' ',array_filter([$dealer['street']??'',$dealer['house_number']??''],fn($v)=>trim((string)$v)!=='')));
+    if(($dealer['country_code']??'')==='FR')$street=trim(($dealer['house_number']??'').' '.($dealer['street']??''));
+    $city=trim(($dealer['postal_code']??'').' '.($dealer['city']??''));
+    return implode(', ',array_filter([$street,$city],fn($v)=>$v!==''));
+}
 function access_limit(array $config,string $purpose,string $email=''): void {
     $ip=hash_hmac('sha256',$_SERVER['REMOTE_ADDR']??'',$config['rate_key']);
     if(!rate_limit($config['state_directory'],$purpose.'-ip-'.$ip,time(),15)||($email!==''&&!rate_limit($config['state_directory'],$purpose.'-email-'.hash_hmac('sha256',$email,$config['rate_key']),time(),3)))reply(429,['error'=>'Zu viele Anfragen. Bitte später erneut versuchen.']);
@@ -158,6 +176,22 @@ function approve_dealer_request(\PDO $db,array $config,int $id,array $staff): vo
     if(!in_array($request['status'],['pending','email_pending'],true))throw new \InvalidArgumentException('Diese Anfrage ist nicht mehr offen.');
     $dealerId=matching_dealer_domain($request['email'],$db->query("SELECT id,public_email FROM sd_dealer WHERE status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')")->fetchAll());
     if($dealerId===null)$dealerId=independent_access_container($db);
+    // A verified company number is never silently overwritten by another applicant.
+    if(!empty($request['dealer_number'])){
+        $q=$db->prepare("UPDATE sd_dealer SET dealer_number=? WHERE id=? AND (dealer_number IS NULL OR dealer_number='') AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$request['dealer_number'],$dealerId]);
+    }
+    $q=$db->prepare('SELECT * FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$dealerId]);$company=$q->fetch();
+    if($company&&($company['source_system']??'')!=='smartdock-internal'){
+        $address=dealer_address_fields($company);
+        if(trim((string)($company['original_address']??''))===''&&!array_filter([$company['street'],$company['house_number'],$company['postal_code'],$company['city']])){
+            foreach(['street','house_number','postal_code','city'] as $key)$address[$key]=$request[$key]??'';
+            if(preg_match('/\\A[A-Z]{2}\\z/D',$request['country']??''))$address['country_code']=$request['country'];
+        }
+        if(!in_array('',array_map(fn($key)=>trim((string)($address[$key]??'')),['street','house_number','postal_code','city']),true)){
+            $q=$db->prepare('UPDATE sd_dealer SET street=?,house_number=?,postal_code=?,city=?,country_code=?,original_address=? WHERE id=?');
+            $q->execute([$address['street'],$address['house_number'],$address['postal_code'],$address['city'],$address['country_code'],dealer_address_text($address),$dealerId]);
+        }
+    }
     if($request['membership_id']){
         $q=$db->prepare('SELECT * FROM sd_dealer_memberships WHERE id=? AND user_id=? FOR UPDATE');$q->execute([$request['membership_id'],$request['user_id']]);$membership=$q->fetch();
         if(!$membership||$membership['status']!=='pending')throw new \InvalidArgumentException('Bitte den bestehenden Zugang separat verwalten.');

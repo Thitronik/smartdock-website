@@ -181,6 +181,18 @@ try{
  const installationClient=client();await installationClient.call('session');await new Promise(resolve=>setTimeout(resolve,2100));
  assert.equal((await admin.call('dealer-update',{id:1,company_name:'Example Company',country_code:'DE',public_email:'installer@example.invalid',street:'Dealer Road',house_number:'3',postal_code:'12345',city:'Test City',latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
+ const updatedAddress=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
+ assert.equal(updatedAddress.original_address,'Dealer Road 3, 12345 Test City','Display address is generated from individual fields');
+ assert.equal((await admin.call('dealer-update',{...updatedAddress,street:'New Road',house_number:'07',postal_code:'01234',city:'New City',original_address:'Stale duplicate address'})).status,200);
+ const rereadAddress=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
+ assert.equal(rereadAddress.original_address,'New Road 07, 01234 New City');assert.equal(rereadAddress.postal_code,'01234');
+ const numberSnapshot=(await admin.call('admin')).body;
+ const numberDealer=numberSnapshot.dealers.find(d=>d.id===1);
+ assert.equal((await admin.call('dealer-update',{...numberDealer,dealer_number:'000123-AB'})).status,200);
+ assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===1).dealer_number,'000123-AB');
+ assert.equal((await publicClient.call('dealer-update',{...numberDealer,dealer_number:'ATTACK'})).status,401);
+ assert.equal((await admin.call('dealer-update',{...numberDealer,dealer_number:'x'.repeat(101)})).status,400);
+ assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===1).dealer_number,'000123-AB');
  const installed=await installationClient.call('configuration-request',{...configuration,referenceNumber:'INSTALL-123',installationService:'Ja',dealerId:1,dealerEmail:'attacker@example.invalid'});assert.equal(installed.status,200);
  const installationMails=(await mails()).filter(m=>m.body.includes(installed.body.id));assert.equal(installationMails.length,3);assert.equal(installationMails.filter(m=>m.to==='inquiries@example.invalid').length,2);assert.ok(!installationMails.some(m=>m.to==='installer@example.invalid'||m.to==='attacker@example.invalid'));assert.match(installationMails.find(m=>m.subject.includes('Einbau gewählt')).body,/Example Company/);
  const newsletter={email:'reader@example.invalid',language:'en'};
@@ -341,6 +353,12 @@ try{
  assert.equal((await guest.call('dealer-request-approve',{id:received.id})).status,401);
  assert.equal((await dealer.call('dealer-request-approve',{id:received.id})).status,403);
  assert.equal((await admin.call('dealer-request-approve',{id:received.id},{headers:{'X-CSRF-Token':'wrong'}})).status,403);
+ assert.equal((await guest.call('dealer-request-number',{id:received.id,dealer_number:'NEW'})).status,401);
+ assert.equal((await dealer.call('dealer-request-number',{id:received.id,dealer_number:'NEW'})).status,403);
+ assert.equal((await admin.call('dealer-request-number',{id:received.id,dealer_number:'NEW'},{headers:{'X-CSRF-Token':'wrong'}})).status,403);
+ assert.equal((await admin.call('dealer-request-number',{id:received.id,dealer_number:'x'.repeat(101)})).status,400);
+ assert.equal((await admin.call('dealer-request-number',{id:received.id,dealer_number:'000045-AB'})).status,200);
+ assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===received.id).dealer_number,'000045-AB');
  const countBeforeApproval=(await admin.call('admin')).body.dealers.length;
  assert.equal((await admin.call('dealer-request-approve',{id:received.id})).status,200);
  const approvedSnapshot=(await admin.call('admin')).body;
@@ -360,6 +378,9 @@ try{
  const legacyRequest=(await admin.call('admin')).body.requests.find(r=>r.email===corporateEmail);assert.equal(legacyRequest.status,'email_pending');
  assert.equal((await admin.call('dealer-request-approve',{id:legacyRequest.id})).status,200);
  const corporateSnapshot=(await admin.call('admin')).body;assert.equal(corporateSnapshot.memberships.find(m=>m.email===corporateEmail).dealer_id,1,'Thitronik domain groups with the existing company');
+ assert.equal(corporateSnapshot.dealers.find(d=>d.id===1).dealer_number,'000123-AB','Approval preserves the existing company number');
+ assert.equal((await admin.call('dealer-request-number',{id:legacyRequest.id,dealer_number:'000002'})).status,200);
+ assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===legacyRequest.id).dealer_number,'000002');
  const corporateLogin=client('dealer');await corporateLogin.call('session');assert.equal((await corporateLogin.call('login',{email:corporateEmail,password:application.password})).status,200);assert.equal((await corporateLogin.call('admin')).status,403);
  assert.ok((await mails()).some(m=>m.type==='dealer_decision'&&m.to===corporateEmail&&m.body.includes('Herzlichen Glückwunsch!')));
  const allowedApplicant=client('dealer');await allowedApplicant.call('session');assert.equal((await allowedApplicant.call('login',{email:application.email,password:application.password})).status,200);assert.equal((await allowedApplicant.call('admin')).status,403);
@@ -367,6 +388,16 @@ try{
  const duplicate=client('dealer');await duplicate.call('session');assert.equal((await duplicate.call('dealer-request',{...application,password:'Another-Fictional-Password!',repeat:'Another-Fictional-Password!'})).status,200);
  const originalPassword=client('dealer');await originalPassword.call('session');assert.equal((await originalPassword.call('login',{email:application.email,password:application.password})).status,200,'Duplicate request preserves the existing password');
  assert.equal((await admin.call('admin')).body.requests.filter(r=>r.email===application.email).length,1);
+ // Admin approval transfers submitted address fields to an empty real company only.
+ assert.equal((await admin.call('dealer-create',{company_name:'Address Transfer CI',country_code:'DE',public_email:'office@address-transfer.invalid',invite_email:'owner@address-transfer.invalid'})).status,200);
+ const addressApplicant=client('dealer');await addressApplicant.call('session');
+ assert.equal((await addressApplicant.call('dealer-request',{...application,email:'employee@address-transfer.invalid',language:'de'})).status,200);
+ const transferRequest=(await admin.call('admin')).body.requests.find(r=>r.email==='employee@address-transfer.invalid');
+ assert.equal((await admin.call('dealer-request-approve',{id:transferRequest.id})).status,200);
+ const transferCompany=(await admin.call('admin')).body.dealers.find(d=>d.company_name==='Address Transfer CI');
+ for(const field of ['street','house_number','postal_code','city'])assert.equal(transferCompany[field],application[field]);
+ assert.equal(transferCompany.original_address,'Example Street 5, 24340 Example City');
+ assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===1).original_address,'New Road 07, 01234 New City','Another employee request preserves the existing company address');
  const replay=client();await replay.call('session');assert.equal((await replay.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
  execFileSync(php,['backend/tests/fixture.php','--remove-proof'],{env});assert.equal((await admin.call('admin')).status,403,'Mail proof is checked on existing sessions');
  const noProof=client();await noProof.call('session');assert.equal((await noProof.call('login',{email:'marketing@thitronik.de',password:setup.password,otp:otp(secret)})).status,401);

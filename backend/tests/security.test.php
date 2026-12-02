@@ -5,6 +5,15 @@ use function Smartdock\{normalized_email,staff_allowed,active_user,dealer_allowe
 $count=0;
 function check(bool $ok,string $label):void {global $count;if(!$ok)throw new RuntimeException($label);$count++;echo "PASS $label\n";}
 require_once __DIR__.'/../private/dealer-access.php';
+$legacyAddress=['country_code'=>'DE','original_address'=>'Finkenweg 9-15, 24340 Eckernförde'];
+$split=Smartdock\dealer_address_fields($legacyAddress);
+check($split['street']==='Finkenweg'&&$split['house_number']==='9-15'&&$split['postal_code']==='24340'&&$split['city']==='Eckernförde','Legacy German address populates separate fields');
+check(Smartdock\dealer_address_text($split)===$legacyAddress['original_address'],'Structured address preserves the original display');
+$unknown=['country_code'=>'AU','original_address'=>'G45 / 76–84 Waterway Drive, 4209 Coomera, Queensland'];
+check(Smartdock\dealer_address_fields($unknown)===$unknown,'Ambiguous international address remains intact');
+$existing=$legacyAddress+['street'=>'Changed Street'];check(Smartdock\dealer_address_fields($existing)===$existing,'Structured address is never overwritten by legacy parsing');
+$fr=Smartdock\dealer_address_fields(['country_code'=>'FR','original_address'=>'4 Rue des Orangers, 64700 Hendaye']);
+check($fr['house_number']==='4'&&$fr['street']==='Rue des Orangers'&&Smartdock\dealer_address_text($fr)==='4 Rue des Orangers, 64700 Hendaye','French address preserves street order');
 $firms=[['id'=>1,'public_email'=>'contact@boat.example'],['id'=>2,'public_email'=>'mail@other.example']];
 check(Smartdock\matching_dealer_domain('NEW@BOAT.EXAMPLE',$firms)===1,'Verified corporate domain groups request');
 check(Smartdock\matching_dealer_domain('new@boat.example.evil',$firms)===null,'Domain suffix cannot impersonate company');
