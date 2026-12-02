@@ -137,6 +137,11 @@ export async function createOutput(base = '', {production=false} = {}) {
     });
     add(route.path.slice(1) + 'index.html', html.replaceAll('\n', route.lineEnding === 'crlf' ? '\r\n' : '\n'));
   }
+  // Keep the emitted page → app → portal → server-module chain on one release URL.
+  // Updating only the server module leaves browsers free to reuse its old import URL.
+  for (const [name,bytes] of files) {
+    if (/\.(html|js)$/.test(name)) files.set(name,Buffer.from(bytes.toString('utf8').replaceAll('?v=20261201request1','?v=20261202admin1')));
+  }
   if(production){
     if(base)throw new Error('Produktivbau benötigt die Root-Domain.');
     for(const [name,bytes] of files){
