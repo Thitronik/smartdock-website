@@ -117,7 +117,7 @@ function run(array $config): never {
         reply(200, [
             'user'=>public_user($user),
             'staffManagement'=>staff_management_snapshot($db,$config,$user),
-            'dealers'=>$db->query('SELECT id,source_system,source_id,dealer_number,company_name,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude,status,finder_status FROM sd_dealer ORDER BY company_name')->fetchAll(),
+            'dealers'=>array_map(__NAMESPACE__.'\\dealer_address_fields',$db->query('SELECT id,source_system,source_id,dealer_number,company_name,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude,status,finder_status FROM sd_dealer ORDER BY company_name')->fetchAll()),
             'memberships'=>$db->query('SELECT m.id,m.dealer_id,m.user_id,m.status,m.position,m.phone,u.first_name,u.last_name,u.email,u.status AS user_status FROM sd_dealer_memberships m JOIN sd_users u ON u.id=m.user_id ORDER BY m.requested_at DESC')->fetchAll(),
             'extraInvitations'=>$db->query("SELECT i.id,i.email,i.expires_at,o.status AS mail_status FROM sd_dealer_invitations i JOIN sd_dealer d ON d.id=i.dealer_id LEFT JOIN sd_mail_outbox o ON o.deduplication_key=CONCAT('dealer-invitation-',i.id) WHERE d.source_system='smartdock-internal' AND d.source_id='extra-access' AND i.consumed_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC")->fetchAll(),
             'requests'=>$db->query("SELECT r.*,u.email FROM sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id ORDER BY r.created_at DESC")->fetchAll(),
@@ -179,12 +179,15 @@ function run(array $config): never {
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id&&$action!=='dealer-create')reply(400,['error'=>'Firma fehlt.']);
         try {
             $v=[];foreach(['company_name'=>254,'dealer_number'=>100,'original_address'=>2000,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country_code'=>2,'public_email'=>254,'public_phone'=>100,'website'=>2048] as $key=>$max)$v[$key]=access_field($data,$key,$max,in_array($key,['company_name','country_code'],true));
-            $v['country_code']=strtoupper($v['country_code']);if(!preg_match('/\A[A-Z]{2}\z/D',$v['country_code']))throw new \InvalidArgumentException();
+            $v['country_code']=strtoupper($v['country_code']);
+            $addressParts=[$v['street'],$v['house_number'],$v['postal_code'],$v['city']];
+            if(count(array_filter($addressParts,fn($part)=>$part!==''))>0&&in_array('',$addressParts,true))throw new \InvalidArgumentException();
+            $v['original_address']=dealer_address_text($v);if(!preg_match('/\A[A-Z]{2}\z/D',$v['country_code']))throw new \InvalidArgumentException();
             if($v['public_email']!=='')$v['public_email']=normalized_email($v['public_email']);
             if($v['website']!==''&&(!filter_var($v['website'],FILTER_VALIDATE_URL)||!in_array(strtolower(parse_url($v['website'],PHP_URL_SCHEME)??''),['http','https'],true)))throw new \InvalidArgumentException();
             $lat=$data['latitude']??'';$lng=$data['longitude']??'';
             if($lat===''&&$lng===''){$lat=null;$lng=null;}elseif(!is_numeric($lat)||!is_numeric($lng)||abs((float)$lat)>90||abs((float)$lng)>180)throw new \InvalidArgumentException();
-        }catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Firmenname, Ländercode, öffentliche Kontakte und Koordinaten prüfen.']);}
+        }catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Firmenname, vollständige Anschrift (Straße, Hausnummer, PLZ, Stadt), Ländercode, öffentliche Kontakte und Koordinaten prüfen.']);}
         if($action==='dealer-create') {
             try{$inviteEmail=normalized_email(access_field($data,'invite_email',254));}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte die E-Mail-Adresse für die Einladung eingeben.']);}
             $db->beginTransaction();
@@ -195,7 +198,8 @@ function run(array $config): never {
         }
         $db->beginTransaction();
         try {
-            $q=$db->prepare('SELECT id,dealer_number FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$existing=$q->fetch();if(!$existing){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            $q=$db->prepare('SELECT id,dealer_number,original_address FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$existing=$q->fetch();if(!$existing){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            if($v['original_address']==='')$v['original_address']=$existing['original_address'];
             if(!array_key_exists('dealer_number',$data))$v['dealer_number']=$existing['dealer_number'];
             $q=$db->prepare('UPDATE sd_dealer SET company_name=?,dealer_number=?,original_address=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_email=?,public_phone=?,website=?,latitude=?,longitude=? WHERE id=?');
             $q->execute([...array_values($v),$lat,$lng,$id]);audit($db,(int)$user['id'],'dealer.updated','dealer',$id,['fields'=>array_keys($v)]);$db->commit();
