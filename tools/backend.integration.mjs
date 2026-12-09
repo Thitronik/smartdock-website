@@ -420,7 +420,7 @@ try{
  const optionalNumber=client('dealer');await optionalNumber.call('session');
  assert.equal((await optionalNumber.call('dealer-request',{...application,email:'no-number@optional.invalid',dealer_number:''})).status,200,'Dealer number is not required');
  const blankRequest=(await admin.call('admin')).body.requests.find(r=>r.email==='no-number@optional.invalid');assert.ok(!blankRequest.dealer_number);
- assert.equal((await optionalNumber.call('dealer-profile')).status,403,'Unapproved applicant cannot read company profiles');
+ assert.equal((await optionalNumber.call('dealer-profile')).status,401,'Unapproved applicant cannot read company profiles');
  assert.equal((await admin.call('dealer-request-number',{id:blankRequest.id,dealer_number:'000099'})).status,200,'Admin can supply an initially missing number');
  assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===blankRequest.id).dealer_number,'000099');
  const replay=client();await replay.call('session');assert.equal((await replay.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
