@@ -39,7 +39,7 @@ test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle histo
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
   assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 127);
-  assert.equal(root.size, 242);
+  assert.equal(root.size, 244);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -465,8 +465,15 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261202address1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261209profile1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
+});
+
+test('Händlerprofil ist fünfsprachig und Händlernummer bleibt außerhalb der Profilformulare',async()=>{
+ const files=await createOutput();const profile=files.get('assets/dealer-profile.js').toString();
+ assert.ok(files.has('data/profile-countries.json'));for(const lang of ['de','en','fr','nl','es'])assert.ok(profile.includes(lang+':['));
+ assert.doesNotMatch(profile,/name="dealer_number"/);assert.match(profile,/dealer-company-save/);assert.match(profile,/dealer-profile-save/);
+ const registration=files.get('assets/dealer-registration.js').toString();assert.ok(registration.includes("['vat_id','phone','dealer_number'].includes(name)"));
 });

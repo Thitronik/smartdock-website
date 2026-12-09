@@ -1,3 +1,4 @@
+import {mountDealerProfile} from './dealer-profile.js?v=20261201request1';
 // Loaded only by the Hetzner test portal. All access decisions stay on the server.
 export async function connectDealerPortal(root,language){
  const messages={
@@ -46,7 +47,7 @@ export async function connectDealerPortal(root,language){
   root.querySelector('.columns').hidden=true;root.querySelector('.page-hero h1').textContent=({de:'Willkommen im Händlerbereich',en:'Welcome to the dealer area',fr:'Bienvenue dans l’espace revendeurs',nl:'Welkom in het dealerportaal',es:'Bienvenido al área de distribuidores'})[language]||'Willkommen im Händlerbereich';
   result.classList.add('dealer-company-card');const p=document.createElement('p');p.className='dealer-company-name';p.textContent=data.companies.map(d=>d.company_name).join(' · ');result.replaceChildren(p);
   const logout=document.createElement('button');logout.type='button';logout.className='dealer-logout';logout.textContent=t[2];logout.addEventListener('click',async()=>{if(busy)return;busy=true;try{await api('logout',{});location.reload();}catch(error){p.textContent=error.message;busy=false;}});result.append(logout);
-  details.hidden=false;details.open=true;details.querySelector('summary').hidden=true;details.querySelector('.notice').hidden=true;details.querySelectorAll('.tile p').forEach(node=>node.hidden=true);employeeForm(data.companies,details);
+  details.hidden=false;details.open=true;details.querySelector('summary').hidden=true;details.querySelector('.notice').hidden=true;details.querySelectorAll('.tile p').forEach(node=>node.hidden=true);employeeForm(data.companies,details);await mountDealerProfile(root,language,api);
  }
  root.addEventListener('submit',async event=>{
   const form=event.target;

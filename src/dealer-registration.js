@@ -23,7 +23,7 @@ export async function mountDealerRegistration(root, language) {
   const section = document.createElement('details');
   section.className = 'card dealer-registration';
   section.innerHTML = `<summary>${escape(t[0])}</summary><p>${escape(t[24])}</p><form id="dealer-request"><div class="dealer-registration-grid">${fields.map(([name,index,autocomplete,max]) => {
-    const optional = ['vat_id','phone'].includes(name);
+    const optional = ['vat_id','phone','dealer_number'].includes(name);
     const label = `<label for="request-${name}">${escape(t[index])}${optional?'':' *'}</label>`;
     if (name === 'country') return `<div>${label}<select id="request-country" name="country" autocomplete="country" required><option value="">${escape(t[17])}</option>${countries.items.map(country => `<option value="${country.code}">${escape(country.code==='NONEU'?({de:'Nicht-EU (Export)',en:'Non-EU (export)',fr:'Hors UE (exportation)',nl:'Buiten de EU (export)',es:'Fuera de la UE (exportación)'})[language]:region.of(country.code))}</option>`).join('')}</select></div>`;
     const type = ['password','repeat'].includes(name)?'password':name === 'email'?'email':name === 'phone'?'tel':'text';

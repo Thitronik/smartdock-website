@@ -91,6 +91,24 @@ try{
  const admin=client();await admin.call('session');assert.equal((await admin.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:'invalid'})).status,401);
  assert.equal((await admin.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,200);
  assert.equal((await admin.call('admin')).body.dealers[0].finder_status,'unlisted');
+ // Approved dealers may edit only their own profile and company, never protected fields.
+ const profile=(await dealer.call('dealer-profile')).body;const owned=profile.companies[0];
+ assert.equal((await guest.call('dealer-profile')).status,401);
+ assert.equal((await admin.call('dealer-profile')).status,403);
+ const personal={dealer_id:owned.id,first_name:profile.person.first_name,last_name:profile.person.last_name,position:'Service lead',phone:'12345'};
+ assert.equal((await dealer.call('dealer-profile-save',{...personal,user_id:999999})).status,400);
+ assert.equal((await dealer.call('dealer-profile-save',personal,{headers:{'X-CSRF-Token':'wrong'}})).status,403);
+ assert.equal((await dealer.call('dealer-profile-save',{...personal,dealer_id:999999})).status,403);
+ assert.equal((await dealer.call('dealer-profile-save',personal)).status,200);
+ assert.equal((await dealer.call('dealer-profile')).body.companies[0].position,'Service lead');
+ const companyProfile={dealer_id:owned.id,updated_at:owned.updated_at,company_name:owned.company_name,street:'Profile Street',house_number:'07',postal_code:'01234',city:'Profile City',country_code:'DE',public_phone:'54321',website:'https://example.invalid'};
+ assert.equal((await dealer.call('dealer-company-save',{...companyProfile,dealer_number:'FORBIDDEN'})).status,400);
+ assert.equal((await dealer.call('dealer-company-save',{...companyProfile,finder_status:'approved'})).status,400);
+ assert.equal((await dealer.call('dealer-company-save',{...companyProfile,dealer_id:999999})).status,403);
+ assert.equal((await dealer.call('dealer-company-save',{...companyProfile,updated_at:'old'})).status,409);
+ assert.equal((await dealer.call('dealer-company-save',companyProfile)).status,200);
+ const changedCompany=(await dealer.call('dealer-profile')).body.companies[0];assert.equal(changedCompany.postal_code,'01234');assert.equal(changedCompany.original_address,'Profile Street 07, 01234 Profile City');
+ assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===owned.id).latitude,null,'Address change clears obsolete map position');
  // Invitation-only registration: staff chooses the firm; scanners cannot activate.
  const newcomer=client('dealer');await newcomer.call('session');
  const request={email:'new-employee@example.invalid'};
@@ -342,7 +360,7 @@ try{
  const applicant=client('dealer');await applicant.call('session');
  const application={company:'Registration CI',dealer_number:'THI-12345',vat_id:'',street:'Example Street',house_number:'5',postal_code:'24340',city:'Example City',country:'DE',phone:'',email:'application@unmatched.invalid',first_name:'Example',last_name:'Contact',password:'Fictional-Applicant-Password!',repeat:'Fictional-Applicant-Password!',terms:true,terms_version:'dealer-terms-2026-12-02',language:'fr'};
  const invalidApplicant=client('dealer');await invalidApplicant.call('session');
- for(const field of ['dealer_number','first_name','last_name','terms','repeat'])assert.equal((await invalidApplicant.call('dealer-request',{...application,[field]:field==='terms'?false:''})).status,400);
+ for(const field of ['first_name','last_name','terms','repeat'])assert.equal((await invalidApplicant.call('dealer-request',{...application,[field]:field==='terms'?false:''})).status,400);
  assert.equal((await invalidApplicant.call('dealer-request',{...application,country:'INVALID'})).status,400);
  assert.equal((await applicant.call('dealer-request',application)).status,200);
  const received=(await admin.call('admin')).body.requests.find(r=>r.email===application.email);
@@ -398,6 +416,12 @@ try{
  for(const field of ['street','house_number','postal_code','city'])assert.equal(transferCompany[field],application[field]);
  assert.equal(transferCompany.original_address,'Example Street 5, 24340 Example City');
  assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===1).original_address,'New Road 07, 01234 New City','Another employee request preserves the existing company address');
+ const optionalNumber=client('dealer');await optionalNumber.call('session');
+ assert.equal((await optionalNumber.call('dealer-request',{...application,email:'no-number@optional.invalid',dealer_number:''})).status,200,'Dealer number is not required');
+ const blankRequest=(await admin.call('admin')).body.requests.find(r=>r.email==='no-number@optional.invalid');assert.ok(!blankRequest.dealer_number);
+ assert.equal((await optionalNumber.call('dealer-profile')).status,403,'Unapproved applicant cannot read company profiles');
+ assert.equal((await admin.call('dealer-request-number',{id:blankRequest.id,dealer_number:'000099'})).status,200,'Admin can supply an initially missing number');
+ assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===blankRequest.id).dealer_number,'000099');
  const replay=client();await replay.call('session');assert.equal((await replay.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
  execFileSync(php,['backend/tests/fixture.php','--remove-proof'],{env});assert.equal((await admin.call('admin')).status,403,'Mail proof is checked on existing sessions');
  const noProof=client();await noProof.call('session');assert.equal((await noProof.call('login',{email:'marketing@thitronik.de',password:setup.password,otp:otp(secret)})).status,401);

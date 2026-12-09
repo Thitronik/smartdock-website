@@ -4,6 +4,7 @@ namespace Smartdock;
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/staff-management.php';
 require_once __DIR__ . '/newsletter.php';
+require_once __DIR__ . '/dealer-profile.php';
 
 function reply(int $status, array $data): never {
     http_response_code($status);
@@ -61,7 +62,7 @@ function run(array $config): never {
         bootstrap_request($config);
     }
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    $read = in_array($action, ['session', 'admin', 'dealer','finder','newsletter-admin'], true);
+    $read = in_array($action, ['session', 'admin', 'dealer','dealer-profile','finder','newsletter-admin'], true);
     if (($read && $method !== 'GET') || (!$read && $method !== 'POST')) reply(405, ['error' => 'Methode nicht erlaubt.']);
     $data = [];
     if (!$read) {
@@ -109,6 +110,10 @@ function run(array $config): never {
         $q->execute([$user['id']]); $companies=$q->fetchAll();
         if (!$companies) reply(403, ['error'=>'Kein freigeschalteter Händlerzugang.']);
         reply(200, ['companies'=>$companies]);
+    }
+    if(in_array($action,['dealer-profile','dealer-profile-save','dealer-company-save'],true)) {
+        if(!$dealerPortal)reply(403,['error'=>'Bitte separat im Händlerbereich anmelden.']);
+        dealer_profile_route($db,$user,$action,$data);
     }
     if($action==='dealer-employee-invite')dealer_employee_invite($db,$config,$user,$data);
     require_staff($user);

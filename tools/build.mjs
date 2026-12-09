@@ -105,11 +105,12 @@ export async function createOutput(base = '', {production=false} = {}) {
     if (!Array.isArray(parsed.items)) throw new Error('Datensatz ohne items: ' + name);
     add('data/' + name, bytes);
   }
-  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-registration.js', 'dealer-server.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
+  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-registration.js', 'dealer-server.js', 'dealer-profile.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
   add('admin/index.html', await readFile(path.join(ROOT, 'src/admin-portal.html')));
   const dealerShell = await readFile(path.join(ROOT, 'src/dealer-portal.html'), 'utf8');
   for (const lang of ['de', 'en', 'fr', 'nl', 'es']) add((lang === 'de' ? '' : lang + '/') + 'haendlerbereich/index.html', dealerShell.replaceAll('%%LANG%%', lang));
   const countryData = JSON.parse(await readFile(path.join(ROOT, 'backend/private/configuration-countries.json'), 'utf8'));
+  add('data/profile-countries.json',JSON.stringify({items:JSON.parse(await readFile(path.join(ROOT,'backend/private/profile-countries.json'),'utf8'))}));
   add('data/dealer-countries.json', JSON.stringify({items:[...new Set(Object.values(countryData).map(country => country.code))].map(code => ({code}))}));
   const registration = JSON.parse(await readFile(path.join(ROOT, 'content/dealer-registration.json'), 'utf8'));
   const htmlEscape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -140,7 +141,7 @@ export async function createOutput(base = '', {production=false} = {}) {
   // Keep the emitted page → app → portal → server-module chain on one release URL.
   // Updating only the server module leaves browsers free to reuse its old import URL.
   for (const [name,bytes] of files) {
-    if (/\.(html|js)$/.test(name)) files.set(name,Buffer.from(bytes.toString('utf8').replaceAll('?v=20261201request1','?v=20261202address1')));
+    if (/\.(html|js)$/.test(name)) files.set(name,Buffer.from(bytes.toString('utf8').replaceAll('?v=20261201request1','?v=20261209profile1')));
   }
   if(production){
     if(base)throw new Error('Produktivbau benötigt die Root-Domain.');
