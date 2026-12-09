@@ -39,7 +39,7 @@ test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle histo
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
   assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 128);
-  assert.equal(root.size, 243);
+  assert.equal(root.size, 244);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -476,6 +476,10 @@ test('WiPro Marine existiert unverlinkt und bleibt auch produktiv noindex',async
  const files=await createOutput('',{production:true});
  const name='wipro-marine/index.html',html=files.get(name).toString();
  assert.match(html,/<h1>Coming soon<\/h1>/);assert.match(html,/noindex,nofollow/);
- assert.doesNotMatch(html,/<(?:nav|a|script)\b/);
- for(const [path,bytes] of files)if(path!==name&&/\.(?:html|js|xml)$/.test(path))assert.ok(!bytes.toString().includes('/wipro-marine'),path+' verlinkt die Unterseite nicht');
+ assert.match(html,/wipro-marine-app\.js/);
+ const app=files.get('assets/wipro-marine-app.js').toString();
+ assert.match(app,/path:"\/wipro-marine"/);assert.match(app,/children:"Coming soon"/);
+ assert.match(app,/r\.jsx\(gH,\{\}\)/);assert.match(app,/r\.jsx\(vH,\{\}\)/);
+ assert.doesNotMatch(html,/<(?:nav|a)\b/);
+ for(const [path,bytes] of files)if(path!==name&&path!=='assets/wipro-marine-app.js'&&/\.(?:html|js|xml)$/.test(path))assert.ok(!bytes.toString().includes('/wipro-marine'),path+' verlinkt die Unterseite nicht');
 });
