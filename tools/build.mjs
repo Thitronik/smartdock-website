@@ -155,6 +155,8 @@ export async function createOutput(base = '', {production=false} = {}) {
     add('robots.txt','User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /haendlerbereich/\nSitemap: https://www.smartdock.de/sitemap.xml\n');
     add('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>!r.path.includes('haendlerbereich')&&!retiredShopRoute(r.path)).map(r=>'<url><loc>https://www.smartdock.de'+r.path+'</loc></url>').join('')+'</urlset>');
   }
+  // Intentionally absent from routes/navigation/sitemap; retain noindex in production.
+  add('wipro-marine/index.html',await readFile(path.join(ROOT,'src/wipro-marine.html')));
   if (base) {
     for (const [name, bytes] of files) if (TEXT.test(name)) files.set(name, Buffer.from(adaptForBase(bytes.toString('utf8'), name, base)));
     add('.nojekyll', '');
