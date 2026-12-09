@@ -91,7 +91,7 @@ try{
  const admin=client();await admin.call('session');assert.equal((await admin.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:'invalid'})).status,401);
  assert.equal((await admin.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,200);
  assert.equal((await admin.call('admin')).body.dealers[0].finder_status,'unlisted');
- // Approved dealers may edit only their own profile and company, never protected fields.
+ { // Approved dealers may edit only their own profile and company, never protected fields.
  const profile=(await dealer.call('dealer-profile')).body;const owned=profile.companies[0];
  assert.equal((await guest.call('dealer-profile')).status,401);
  assert.equal((await admin.call('dealer-profile')).status,403);
@@ -109,6 +109,7 @@ try{
  assert.equal((await dealer.call('dealer-company-save',companyProfile)).status,200);
  const changedCompany=(await dealer.call('dealer-profile')).body.companies[0];assert.equal(changedCompany.postal_code,'01234');assert.equal(changedCompany.original_address,'Profile Street 07, 01234 Profile City');
  assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===owned.id).latitude,null,'Address change clears obsolete map position');
+ }
  // Invitation-only registration: staff chooses the firm; scanners cannot activate.
  const newcomer=client('dealer');await newcomer.call('session');
  const request={email:'new-employee@example.invalid'};
