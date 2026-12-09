@@ -156,7 +156,8 @@ export async function createOutput(base = '', {production=false} = {}) {
     add('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>!r.path.includes('haendlerbereich')&&!retiredShopRoute(r.path)).map(r=>'<url><loc>https://www.smartdock.de'+r.path+'</loc></url>').join('')+'</urlset>');
   }
   // Intentionally absent from routes/navigation/sitemap; retain noindex in production.
-  add('wipro-marine/index.html',await readFile(path.join(ROOT,'src/wipro-marine.html')));
+  const wiproMarine=await readFile(path.join(ROOT,'src/wipro-marine.html'),'utf8');
+  add('wipro-marine/index.html',production?wiproMarine:wiproMarine.replace('</body>','<aside id="preview-note" style="position:fixed;bottom:0;left:0;right:0;font:12px system-ui;padding:8px;background:#15251d;color:white">TESTVORSCHAU</aside></body>'));
   if (base) {
     for (const [name, bytes] of files) if (TEXT.test(name)) files.set(name, Buffer.from(adaptForBase(bytes.toString('utf8'), name, base)));
     add('.nojekyll', '');
