@@ -32,7 +32,7 @@ export function mountDealerResources(root,details,language,api){
  }else{
   const terms=downloadTerms[language]||downloadTerms.de;
   const conditions=document.createElement('section');conditions.className='card download-terms';
-  conditions.innerHTML=`<h2>${terms[0]}</h2><p>${terms[1]}</p><ul>${terms.slice(2,7).map(text=>`<li>${text}</li>`).join('')}</ul><p class="muted">${terms[7]} · ${DOWNLOAD_TERMS_VERSION}</p>`;
+  conditions.innerHTML=`<h2>${terms[0]}</h2><p>${terms[1]}</p><ul>${terms.slice(2,7).map(text=>`<li>${text}</li>`).join('')}</ul><p class="muted">${terms[7]}</p>`;
   const consent=document.createElement('label');consent.className='download-consent';
   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.required=true;
   const consentText=document.createElement('span');consentText.textContent=terms[8];consent.append(checkbox,consentText);conditions.append(consent);content.append(conditions);
