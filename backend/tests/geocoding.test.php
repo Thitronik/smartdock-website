@@ -22,6 +22,19 @@ geo_check(!Smartdock\geocode_name_matches('Road 12','Road 13'),'Road numbers can
 geo_check(Smartdock\geocode_candidate([$row],array_replace($a,['house_number'=>'5-']),true)===null,'House number punctuation is not discarded');
 $bad=$row;$bad['address']['road']='Other Road';geo_check(Smartdock\geocode_rows_result([$bad],$a)['status']==='review','Different road is refused');
 $bad=$row;$bad['lat']='55';geo_check(Smartdock\geocode_rows_result([$row,$bad],array_replace($a,['street'=>'Example Stret']))['reason']==='ambiguous','Conflicting near matches remain ambiguous');
+// Address spelling can be verified without claiming a precise house coordinate.
+$streetOnly=['address'=>['road'=>'Ulica Primjernih knezova','postcode'=>'12345','town'=>'Grad Primjerčela','village'=>'Primjersko Selo','country_code'=>'hr']];
+$entered=['street'=>'ulica Primjernih knezova','house_number'=>'5','postal_code'=>'12345','city'=>'Primjercela','country_code'=>'HR'];
+$match=Smartdock\geocode_address_candidate([$streetOnly,$streetOnly],$entered);
+geo_check($match['status']==='normalized'&&$match['fields']['city']==='Primjerčela'&&$match['fields']['street']==='Ulica Primjernih knezova','Road/locality spelling is canonical even without an OSM house point');
+geo_check($match['fields']['house_number']==='5'&&!$match['house_verified'],'Unverified house number is retained and labelled');
+$applied=Smartdock\geocode_apply_spelling($entered,['address_match'=>$match]);
+geo_check($applied['original_address']==='Ulica Primjernih knezova 5, 12345 Primjerčela','Public address is rebuilt from corrected structured fields');
+geo_check(Smartdock\geocode_same_location($entered,Smartdock\geocode_address($applied)),'Casing/accent corrections preserve the location');
+$typo=array_replace($entered,['street'=>'Ulica Primjernih knezov']);$suggestion=Smartdock\geocode_address_candidate([$streetOnly],$typo);
+geo_check($suggestion['status']==='suggested'&&Smartdock\geocode_apply_spelling($typo,['address_match'=>$suggestion])===$typo,'Actual spelling changes require explicit confirmation');
+$wrong=$streetOnly;$wrong['address']['postcode']='12346';geo_check(Smartdock\geocode_address_candidate([$wrong],$entered)===null,'Wrong postcode cannot rewrite public address');
+$wrong=$streetOnly;$wrong['address']['house_number']='9';geo_check(Smartdock\geocode_address_candidate([$wrong],$entered)===null,'Different known house number refuses address rewrite');
 $dir=sys_get_temp_dir().'/sd-geocode-'.bin2hex(random_bytes(6));mkdir($dir,0700);
 try{
  $config=['geocoding_state_directory'=>$dir,'geocoding_enabled'=>true,'geocoding_spelling_enabled'=>false];$calls=0;

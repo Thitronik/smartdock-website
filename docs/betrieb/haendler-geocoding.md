@@ -99,13 +99,13 @@ Keine Namens-/Kontakt-/Login-Daten, kein Autocomplete, kein Massenimport.
 `geocoding_spelling_enabled=false` schaltet den zusätzlichen Dienst ab;
 `geocoding_spelling_endpoint` erlaubt einen eigenen HTTPS-Endpoint.
 Beide Abfragen bleiben unter der gemeinsamen Sperre mit mindestens 1,1 s Abstand.
-Cacheversion 3 vermeidet alte negative Treffer nach dieser Suchänderung.
+Cacheversion 4 vermeidet alte negative Treffer nach dieser Suchänderung.
 
 Ein Treffer mit abweichender Schreibweise hat den Status `suggested`. Er wird
 im offenen Adminformular samt gefundener Anschrift als Vorschlag angezeigt und
 erst durch „Koordinaten speichern“ übernommen. Automatische Firmenanlage
-speichert solche Vorschläge nicht. Firmennamen und eingegebene Anschriften
-werden nicht still überschrieben. Fehlende Hausnummern in OSM werden durch
+speichert solche Vorschläge nicht. Firmennamen bleiben unverändert; abweichende Anschriften benötigen eine
+ausdrückliche Bestätigung. Eindeutige Schreibweisen werden wie unten beschrieben übernommen. Fehlende Hausnummern in OSM werden durch
 die tolerante Suche nicht zu vermeintlich genauen Standorten.
 
 Bei der lokalen externen Stichprobe am 10.12.2026 antwortete der Photon-Demoserver
@@ -118,3 +118,25 @@ Auch die echte Live-Admin-Abfrage am 10.12.2026 meldete den Zusatzdienst als
 nicht erreichbar. Die primäre Suche und vorhandene manuelle Werte bleiben
 erhalten. Solche kombinierten Fehlschläge werden nur 60 Sekunden gecacht,
 damit nach einer kurzen Störung erneut abgefragt werden kann.
+
+## Gespeicherte öffentliche Anschrift
+
+Beim Speichern einer Firma wird die strukturierte Anschrift mit den Suchdaten
+abgeglichen. Eindeutige Übereinstimmungen nach Normalisierung übernehmen die
+Originalschreibweise von Straße/Ort (einschließlich Akzenten). `original_address`
+wird daraus neu aufgebaut, sodass auch Händlerfinder und Adminliste aktualisiert
+werden. Groß-/Kleinschreibung und Akzente allein gelten nicht als Umzug; bestehende
+Koordinaten und Kartenfreigaben bleiben erhalten.
+
+Die Adressschreibweise ist unabhängig von einem genauen Hauspunkt: eine
+eindeutig passende Straße/PLZ/Ort/Land kann die Schreibweise bestätigen, während
+die eingegebene Hausnummer unverändert und ausdrücklich ungeprüft bleibt.
+Abweichende bekannte Hausnummern, PLZ, Länder oder mehrere plausible Straßen
+ergeben keine automatische Korrektur. Kein blindes Title-Case von Eigennamen.
+
+Echte Tippfehler werden als Fundanschrift vorgeschlagen. „Geprüfte Anschrift
+übernehmen“ bestätigt den Vorschlag. Der serverseitige, einmal nutzbare Vorschlag
+ist 15 Minuten an Sitzung, Firma und bisherige Adresse gebunden; der Browser
+kann keine fremden Korrekturdaten einschleusen. Die Eingabe und ungespeicherte
+Koordinaten bleiben offen. Eindeutige Schreibweisen können auch zusammen mit
+„Koordinaten speichern“ übernommen werden. Keine Datenbankmigration.

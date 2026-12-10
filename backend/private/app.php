@@ -195,13 +195,14 @@ function run(array $config): never {
             $lat=$data['latitude']??'';$lng=$data['longitude']??'';
             if($lat===''&&$lng===''){$lat=null;$lng=null;}elseif(!is_numeric($lat)||!is_numeric($lng)||abs((float)$lat)>90||abs((float)$lng)>180)throw new \InvalidArgumentException();
         }catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Firmenname, vollständige Anschrift (Straße, Hausnummer, PLZ, Stadt), Ländercode, öffentliche Kontakte und Koordinaten prüfen.']);}
+        $addressCheck=geocode_lookup($config,geocode_address($v));$v=geocode_apply_spelling($v,$addressCheck);
         if($action==='dealer-create') {
             try{$inviteEmail=normalized_email(access_field($data,'invite_email',254));}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte die E-Mail-Adresse für die Einladung eingeben.']);}
             $db->beginTransaction();
             try{$q=$db->prepare('INSERT INTO sd_dealer(company_name,dealer_number,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');$q->execute([...array_values($v),$lat,$lng]);$id=(int)$db->lastInsertId();queue_dealer_invitation($db,$config,$id,$inviteEmail,(int)$user['id']);audit($db,(int)$user['id'],'dealer.created','dealer',$id,[]);$db->commit();}
             catch(\InvalidArgumentException $e){if($db->inTransaction())$db->rollBack();reply(409,['error'=>$e->getMessage()]);}
             catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-            $geocoding=geocode_dealer($db,$config,$id,(int)$user['id']);dispatch_mail($db,$config);reply(200,['ok'=>true,'geocoding'=>$geocoding]);
+            $geocoding=geocode_dealer($db,$config,$id,(int)$user['id']);dispatch_mail($db,$config);reply(200,['ok'=>true,'geocoding'=>$geocoding,'address_match'=>$addressCheck['address_match']??null]);
         }
         $db->beginTransaction();
         try {
@@ -209,14 +210,14 @@ function run(array $config): never {
             if(!array_key_exists('latitude',$data)&&!array_key_exists('longitude',$data)){$lat=$existing['latitude'];$lng=$existing['longitude'];}
             if($v['original_address']==='')$v['original_address']=$existing['original_address'];
             if(!array_key_exists('dealer_number',$data))$v['dealer_number']=$existing['dealer_number'];
-            $oldAddress=geocode_address($existing);$moved=geocode_address($v)!==$oldAddress;
+            $oldAddress=geocode_address($existing);$moved=!geocode_same_location(geocode_address($v),$oldAddress);
             if($moved&&$lat!==null&&$lng!==null&&(float)$lat===(float)$existing['latitude']&&(float)$lng===(float)$existing['longitude']){$lat=null;$lng=null;}
             $coordinatesChanged=($lat===null)!==($existing['latitude']===null)||($lng===null)!==($existing['longitude']===null)||($lat!==null&&abs((float)$lat-(float)$existing['latitude'])>0.000001)||($lng!==null&&abs((float)$lng-(float)$existing['longitude'])>0.000001);
             if($moved||$coordinatesChanged){$q=$db->prepare("UPDATE sd_dealer SET finder_status=IF(finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$id]);}
             $q=$db->prepare('UPDATE sd_dealer SET company_name=?,dealer_number=?,original_address=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_email=?,public_phone=?,website=?,latitude=?,longitude=? WHERE id=?');
             $q->execute([...array_values($v),$lat,$lng,$id]);audit($db,(int)$user['id'],'dealer.updated','dealer',$id,['fields'=>array_keys($v)]);$db->commit();
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
-        $geocoding=geocode_dealer($db,$config,$id,(int)$user['id']);reply(200,['ok'=>true,'geocoding'=>$geocoding]);
+        $geocoding=geocode_dealer($db,$config,$id,(int)$user['id']);reply(200,['ok'=>true,'geocoding'=>$geocoding,'address_match'=>$addressCheck['address_match']??null]);
     }
     if(in_array($action,['dealer-delete','dealer-restore'],true)) {
         require_staff($user,['admin','approver']);
@@ -305,6 +306,19 @@ function run(array $config): never {
         reply(200,['ok'=>true]);
     }
     if($action==='mail-retry') {require_staff($user,['admin']);dispatch_mail($db,$config);reply(200,['ok'=>true]);}
+    if($action==='dealer-address-apply') {
+        require_staff($user,['admin','approver']);
+        $id=(int)($data['id']??0);$token=is_string($data['token']??null)?$data['token']:'';$proposal=$_SESSION['dealer_address_proposals'][$token]??null;
+        if(!$proposal||$proposal['dealer_id']!==$id||$proposal['expires']<time())reply(409,['error'=>'Bitte die Anschrift erneut abgleichen. Der Vorschlag ist abgelaufen.']);
+        $db->beginTransaction();try{
+            $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' FOR UPDATE");$q->execute([$id]);$old=$q->fetch();
+            if(!$old||geocode_address($old)!==$proposal['address']){$db->rollBack();reply(409,['error'=>'Die Anschrift wurde inzwischen geändert. Bitte erneut abgleichen.']);}
+            $v=$proposal['fields'];$v['original_address']=dealer_address_text($v);
+            $q=$db->prepare('UPDATE sd_dealer SET street=?,house_number=?,postal_code=?,city=?,country_code=?,original_address=? WHERE id=?');$q->execute([$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country_code'],$v['original_address'],$id]);
+            audit($db,(int)$user['id'],'dealer.address_confirmed','dealer',$id,[]);$db->commit();unset($_SESSION['dealer_address_proposals'][$token]);
+        }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+        reply(200,['ok'=>true,'address'=>$v]);
+    }
     if($action==='dealer-coordinates') {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -314,11 +328,18 @@ function run(array $config): never {
         try{
             $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' FOR UPDATE");$q->execute([$id]);$old=$q->fetch();
             if(!$old||$old['source_system']==='smartdock-internal'){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            $addressUpdated=false;$addressToken=is_string($data['address_token']??null)?$data['address_token']:'';
+            if($addressToken!==''){
+                $proposal=$_SESSION['dealer_address_proposals'][$addressToken]??null;
+                if(!$proposal||$proposal['dealer_id']!==$id||$proposal['expires']<time()||($proposal['status']??'')!=='normalized'||geocode_address($old)!==$proposal['address']){$db->rollBack();reply(409,['error'=>'Bitte die Anschrift erneut abgleichen. Der Vorschlag ist abgelaufen oder die Adresse wurde geändert.']);}
+                $v=$proposal['fields'];$q=$db->prepare('UPDATE sd_dealer SET street=?,house_number=?,postal_code=?,city=?,country_code=?,original_address=? WHERE id=?');$q->execute([$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country_code'],dealer_address_text($v),$id]);
+                audit($db,(int)$user['id'],'dealer.address_normalized','dealer',$id,[]);$addressUpdated=true;
+            }
             $changed=$old['latitude']===null||$old['longitude']===null||abs((float)$old['latitude']-(float)$lat)>0.000001||abs((float)$old['longitude']-(float)$lng)>0.000001;
             $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$lat,$lng,$changed,$id]);
-            audit($db,(int)$user['id'],'dealer.coordinates','dealer',$id,[]);$db->commit();
+            audit($db,(int)$user['id'],'dealer.coordinates','dealer',$id,[]);$db->commit();if($addressUpdated)unset($_SESSION['dealer_address_proposals'][$addressToken]);
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
-        reply(200,['ok'=>true]);
+        reply(200,['ok'=>true,'addressUpdated'=>$addressUpdated]);
     }
     if($action==='dealer-geocode') {
         require_staff($user,['admin','approver']);

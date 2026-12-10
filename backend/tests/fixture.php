@@ -39,8 +39,11 @@ if(in_array('--geocoding-cache',$argv,true)){
  require __DIR__.'/../private/dealer-access.php';require __DIR__.'/../private/dealer-geocoding.php';
  $a=['street'=>'Example Street','house_number'=>'5','postal_code'=>'24340','city'=>'Example City','country_code'=>'DE'];
  $dir=$config['geocoding_state_directory'];if(!is_dir($dir))mkdir($dir,0700,true);
+ if(in_array('--misspelled',$argv,true))$a['street']='Example Stret';
  $key=hash('sha256','https://nominatim.openstreetmap.org/search'.Smartdock\geocode_key($a));
- file_put_contents($dir.'/'.$key.'.json',json_encode(['expires'=>time()+60,'result'=>['status'=>in_array('--suggested',$argv,true)?'suggested':'found','latitude'=>54.5,'longitude'=>9.8]+(in_array('--suggested',$argv,true)?['matched_address'=>'Example Street 5, 24340 Example City, DE']:[])]));
+ $result=['status'=>in_array('--suggested',$argv,true)?'suggested':'found','latitude'=>54.5,'longitude'=>9.8]+(in_array('--suggested',$argv,true)?['matched_address'=>'Example Street 5, 24340 Example City, DE']:[]);
+ if(in_array('--address-match',$argv,true))$result['address_match']=['status'=>in_array('--suggested',$argv,true)?'suggested':'normalized','fields'=>['street'=>'Example Street','house_number'=>'5','postal_code'=>'24340','city'=>'Example City','country_code'=>'DE'],'text'=>'Example Street 5, 24340 Example City','house_verified'=>true];
+ file_put_contents($dir.'/'.$key.'.json',json_encode(['expires'=>time()+60,'result'=>$result]));
  file_put_contents($root.'/geocoding-enabled','1');echo '{}';exit;
 }
 if(in_array('--geocoding-off',$argv,true)){if(is_file($root.'/geocoding-enabled'))unlink($root.'/geocoding-enabled');echo '{}';exit;}
