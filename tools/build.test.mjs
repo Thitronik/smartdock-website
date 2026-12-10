@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210company1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210finder1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -476,4 +476,11 @@ test('Händlerprofil ist fünfsprachig und Händlernummer bleibt außerhalb der 
  assert.ok(files.has('data/profile-countries.json'));for(const lang of ['de','en','fr','nl','es'])assert.ok(profile.includes(lang+':['));
  assert.doesNotMatch(profile,/name="dealer_number"/);assert.match(profile,/dealer-company-save/);assert.match(profile,/dealer-profile-save/);
  const registration=files.get('assets/dealer-registration.js').toString();assert.ok(registration.includes("!['first_name','last_name','email','password','repeat'].includes(name)"));
+});
+
+
+test('Händlerfinder-Freigabe bleibt eigenständig und wird hervorgehoben',async()=>{
+ const files=await createOutput();const ui=files.get('assets/admin-server.js').toString();
+ assert.match(ui,/Händlerfinder-Freigabe ausstehend/);assert.match(ui,/finder-approval-needed/);assert.match(ui,/data-geocode=/);
+ assert.match(files.get('assets/admin-portal.css').toString(),/finder-approval-needed:disabled/);
 });

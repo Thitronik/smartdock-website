@@ -27,6 +27,7 @@ if(count($argv)===1){
  foreach(['state','sessions','mfa'] as $folder)mkdir($root.'/'.$folder,0700);
  $token=bin2hex(random_bytes(32));
  $config=['origin'=>'https://test.smartdock.de','dsn'=>$dsn,'database_user'=>getenv('SD_TEST_DB_USER'),'database_password'=>getenv('SD_TEST_DB_PASSWORD'),'state_directory'=>$root.'/state','session_directory'=>$root.'/sessions','mfa_directory'=>$root.'/mfa','rate_key'=>bin2hex(random_bytes(32)),'dummy_password_hash'=>password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT),'staff_email_domain'=>'thitronik.de','mail_from'=>'activation-ci-fixture@smartdock.de','staff_allowlist'=>['marketing@thitronik.de'],'staff_totp_secrets'=>[],'bootstrap'=>['token_hash'=>hash('sha256',$token),'email'=>'marketing@thitronik.de','expires_at'=>time()+3600]];
+ $config['geocoding_enabled']=false;$config['geocoding_state_directory']=$root.'/state/geocoding';
  $config['dealer_approval_email']='management@example.invalid';
  $config['inquiry_email']='inquiries@example.invalid';
  $config['newsletter_test_enabled']=true;$config['newsletter_footer']='SMARTDOCK CI fixture';
@@ -34,6 +35,16 @@ if(count($argv)===1){
  echo json_encode(['bootstrapToken'=>$token],JSON_THROW_ON_ERROR);exit;
 }
 $config=require $root.'/config.php';
+if(in_array('--geocoding-cache',$argv,true)){
+ require __DIR__.'/../private/dealer-access.php';require __DIR__.'/../private/dealer-geocoding.php';
+ $a=['street'=>'Example Street','house_number'=>'5','postal_code'=>'24340','city'=>'Example City','country_code'=>'DE'];
+ $dir=$config['geocoding_state_directory'];if(!is_dir($dir))mkdir($dir,0700,true);
+ $key=hash('sha256','https://nominatim.openstreetmap.org/search'.Smartdock\geocode_key($a));
+ file_put_contents($dir.'/'.$key.'.json',json_encode(['expires'=>time()+60,'result'=>['status'=>'found','latitude'=>54.5,'longitude'=>9.8]]));
+ $config['geocoding_enabled']=true;file_put_contents($root.'/config.php','<?php return '.var_export($config,true).';');echo '{}';exit;
+}
+if(in_array('--geocoding-off',$argv,true)){$config['geocoding_enabled']=false;file_put_contents($root.'/config.php','<?php return '.var_export($config,true).';');echo '{}';exit;}
+
 if(in_array('--legacy-dealer-request',$argv,true)){$db->exec("UPDATE sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id SET r.status='email_pending' WHERE u.email_normalized='applicant@thitronik.de' AND r.status='pending'");echo '{}';exit;}
 if(in_array('--public-status',$argv,true)){
  echo json_encode(['newsletter'=>$db->query('SELECT email,status FROM sd_newsletter_subscribers ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),'contacts'=>(int)$db->query('SELECT COUNT(*) FROM sd_contact_requests')->fetchColumn(),'configurations'=>$db->query('SELECT public_reference,selection_json,price_snapshot_json,status FROM sd_configuration_requests')->fetchAll(PDO::FETCH_ASSOC)]);exit;

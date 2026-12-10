@@ -44,3 +44,10 @@
 #dealer-requests p{overflow-wrap:anywhere}
 
 #dealer-requests{box-sizing:border-box;text-align:center}#dealer-requests>h3{text-align:center}#dealer-requests .primary-button{white-space:normal;max-width:100%}
+
+.sd-admin-portal .finder-controls{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:320px}
+.sd-admin-portal .finder-pending-label{display:block;color:#bceb02;font-weight:600;margin:6px 0}
+.sd-admin-portal .finder-approval-needed{border:2px solid #bceb02;background:rgba(188,235,2,.12);color:#bceb02;box-shadow:0 0 0 3px rgba(188,235,2,.05)}
+.sd-admin-portal .finder-approval-needed:not(:disabled):hover{background:#bceb02;color:#191c20}
+.sd-admin-portal .finder-approval-needed:disabled{opacity:.6;cursor:not-allowed}
+.sd-admin-portal .finder-controls small{font-size:.85rem;line-height:1.5;text-align:center}

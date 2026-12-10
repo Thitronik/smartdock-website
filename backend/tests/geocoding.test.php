@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../private/dealer-access.php';require __DIR__.'/../private/dealer-geocoding.php';
+function geo_check(bool $ok,string $label): void {if(!$ok)throw new RuntimeException($label);echo "PASS $label\n";}
+$a=['street'=>'Example Street','house_number'=>'5','postal_code'=>'24340','city'=>'Example City','country_code'=>'DE'];
+$row=['lat'=>'54.5','lon'=>'9.8','address'=>['road'=>'Example Street','house_number'=>'5','postcode'=>'24340','city'=>'Example City','country_code'=>'de']];
+geo_check(Smartdock\geocode_candidate([$row],$a)===['latitude'=>54.5,'longitude'=>9.8],'Full address match provides coordinates');
+foreach(['road'=>'Other Road','house_number'=>'6','postcode'=>'12345','city'=>'Other City','country_code'=>'fr'] as $key=>$value){$bad=$row;$bad['address'][$key]=$value;geo_check(Smartdock\geocode_candidate([$bad],$a)===null,'Mismatch refuses automatic point: '.$key);}
+$bad=$row;unset($bad['address']['house_number']);geo_check(Smartdock\geocode_candidate([$bad],$a)===null,'Road centroid is not an address match');
+$bad=$row;$bad['lat']='91';geo_check(Smartdock\geocode_candidate([$bad],$a)===null,'Out of range latitude refused');
+$other=$row;$other['lat']='55';geo_check(Smartdock\geocode_candidate([$row,$other],$a)===null,'Two distinct matching locations require review');
+geo_check(Smartdock\geocode_candidate([$row,$row],$a)!==null,'Duplicate OSM objects at the same point are harmless');
+$dir=sys_get_temp_dir().'/sd-geocode-'.bin2hex(random_bytes(6));mkdir($dir,0700);
+try{
+ $config=['geocoding_state_directory'=>$dir,'geocoding_enabled'=>true];$calls=0;
+ $transport=function($url)use(&$calls,$row){$calls++;parse_str(parse_url($url,PHP_URL_QUERY),$query);geo_check($query['street']==='5 Example Street'&&!isset($query['email'])&&!isset($query['name']),'Provider receives only structured address');return json_encode([$row]);};
+ geo_check(Smartdock\geocode_lookup($config,array_replace($a,['city'=>'']),$transport)['status']==='incomplete','Incomplete address sends no request');
+ geo_check(Smartdock\geocode_lookup(array_replace($config,['geocoding_enabled'=>false]),$a,$transport)['status']==='disabled','Provider can be disabled without software update');
+ geo_check(Smartdock\geocode_lookup(array_replace($config,['geocoding_endpoint'=>'http://example.invalid']),$a,$transport)['status']==='unavailable','Only HTTPS provider URLs accepted');
+ geo_check(Smartdock\geocode_lookup($config,$a,$transport)['status']==='found','Lookup accepts a unique precise result');
+ geo_check(Smartdock\geocode_lookup($config,$a,$transport)['status']==='found'&&$calls===1,'Cached address does not repeat external request');
+ geo_check(Smartdock\geocode_lookup($config,array_replace($a,['house_number'=>'6']),$transport)['status']==='busy'&&$calls===1,'Global request spacing enforced');
+ $lock=fopen($dir.'/provider.lock','c+');flock($lock,LOCK_EX);geo_check(Smartdock\geocode_lookup($config,$a,$transport)['status']==='busy','Concurrent request cannot bypass shared lock');flock($lock,LOCK_UN);fclose($lock);
+ file_put_contents($dir.'/provider.lock','0');
+ geo_check(Smartdock\geocode_lookup($config,array_replace($a,['house_number'=>'6']),fn()=>'{broken')['status']==='unavailable','Malformed provider output is recoverable');
+}finally{foreach(glob($dir.'/*') as $file)unlink($file);rmdir($dir);}
+echo "Geocoding checks passed.\n";

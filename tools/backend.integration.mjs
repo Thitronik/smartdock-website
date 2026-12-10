@@ -166,6 +166,9 @@ try{
  const resetClient=client('dealer');await resetClient.page('dealer-password&token='+resetToken);const resetPage=await resetClient.page('dealer-password');
  assert.equal((await resetClient.page('dealer-password',{csrf:resetPage.text.match(/name="csrf" value="([a-f0-9]{64})"/)[1],password:'Fictional-Reset-Password!',repeat:'Fictional-Reset-Password!'})).status,200);
  assert.equal((await newcomer.call('dealer')).status,401,'Password reset revokes sessions');
+ assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,409,'Map publication requires coordinates');
+ const finderSetup=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
+ assert.equal((await admin.call('dealer-update',{...finderSetup,latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);assert.equal((await dealer.call('dealer')).status,200);
  assert.equal((await admin.call('membership-delete',{id:1})).status,409,'Active dealer access cannot be deleted');
  assert.equal((await guest.call('membership-delete',{id:1})).status,401);
@@ -379,7 +382,9 @@ try{
  assert.equal((await admin.call('dealer-request-number',{id:received.id,dealer_number:'000045-AB'})).status,200);
  assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===received.id).dealer_number,'000045-AB');
  const countBeforeApproval=(await admin.call('admin')).body.dealers.length;
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-cache'],{env});
  assert.equal((await admin.call('dealer-request-approve',{id:received.id})).status,200);
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-off'],{env});
  const approvedSnapshot=(await admin.call('admin')).body;
  const approvedRequest=approvedSnapshot.requests.find(r=>r.id===received.id);
  const approvedMembership=approvedSnapshot.memberships.find(m=>m.id===approvedRequest.membership_id);
@@ -388,7 +393,10 @@ try{
  assert.equal(newCompany.company_name,application.company,'Company request creates a real company');
  assert.equal(newCompany.public_email,application.email);assert.equal(newCompany.dealer_number,'000045-AB');
  for(const field of ['street','house_number','postal_code','city'])assert.equal(newCompany[field],application[field]);
- assert.equal(newCompany.finder_status,'unlisted','Company approval does not publish an ungeocoded map entry');
+ assert.equal(newCompany.latitude,'54.5000000');assert.equal(newCompany.longitude,'9.8000000');
+ assert.equal(newCompany.finder_status,'unlisted','Automatic geocoding never publishes a map entry');
+ assert.equal((await applicant.call('dealer-geocode',{id:newCompany.id})).status,401,'Unapproved applicant cannot request geocoding');
+ assert.equal((await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding.status,'disabled','Provider outage/disable remains a recoverable admin result');
  assert.equal(approvedSnapshot.dealers.length,countBeforeApproval+1,'Exactly one company created on approval');
  const approvalMails=()=>mails().then(rows=>rows.filter(m=>m.type==='dealer_decision'&&m.to===application.email));
  assert.equal((await approvalMails()).length,1);assert.match((await approvalMails())[0].subject,/validé/);assert.match((await approvalMails())[0].body,/fr\/haendlerbereich/);

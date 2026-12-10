@@ -6,7 +6,7 @@ function dealer_profile_memberships(\PDO $db,int $userId,bool $lock=false): arra
     $q=$db->prepare("SELECT m.id AS membership_id,m.position,m.phone,d.id,d.company_name,d.original_address,d.street,d.house_number,d.postal_code,d.city,d.country_code,d.public_phone,d.website,d.source_system,d.updated_at FROM sd_dealer_memberships m JOIN sd_dealer d ON d.id=m.dealer_id WHERE m.user_id=? AND m.status='approved' AND d.status='active' ORDER BY d.id".($lock?' FOR UPDATE':''));
     $q->execute([$userId]);return $q->fetchAll();
 }
-function dealer_profile_route(\PDO $db,array $user,string $action,array $data): never {
+function dealer_profile_route(\PDO $db,array $user,string $action,array $data,array $config): never {
     if(($user['login_realm']??'')!=='dealer')reply(403,['error'=>'Kein Händlerkonto.']);
     if($action==='dealer-profile'){
         $companies=dealer_profile_memberships($db,(int)$user['id']);
@@ -49,5 +49,6 @@ function dealer_profile_route(\PDO $db,array $user,string $action,array $data): 
         }
         $db->commit();
     }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-    reply(200,['ok'=>true,'addressChanged'=>$moved??false]);
+    $geocoding=$action==='dealer-company-save'&&($moved??false)?geocode_dealer($db,$config,$id,(int)$user['id']):['status'=>'not_applicable'];
+    reply(200,['ok'=>true,'addressChanged'=>$moved??false,'geocoding'=>$geocoding]);
 }
