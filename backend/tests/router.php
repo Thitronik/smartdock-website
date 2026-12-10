@@ -7,5 +7,5 @@ $client=$_SERVER['HTTP_X_SD_TEST_CLIENT']??'';
 if(preg_match('/\A[1-9][0-9]?\z/D',$client))$_SERVER['REMOTE_ADDR']='127.0.0.'.$client;
 $_SERVER['HTTPS']='on';$_SERVER['HTTP_HOST']='test.smartdock.de';
 ini_set('display_errors','0');header('Content-Type: application/json');
-try{require __DIR__.'/../private/app.php';Smartdock\run(require getenv('SD_TEST_STATE').'/config.php');}
+try{require __DIR__.'/../private/app.php';$config=require getenv('SD_TEST_STATE').'/config.php';clearstatcache(true,getenv('SD_TEST_STATE').'/geocoding-enabled');$config['geocoding_enabled']=is_file(getenv('SD_TEST_STATE').'/geocoding-enabled');Smartdock\run($config);}
 catch(Throwable $e){http_response_code(503);echo json_encode(['error'=>'Test failure','class'=>get_class($e)]);}

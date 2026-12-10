@@ -41,9 +41,9 @@ if(in_array('--geocoding-cache',$argv,true)){
  $dir=$config['geocoding_state_directory'];if(!is_dir($dir))mkdir($dir,0700,true);
  $key=hash('sha256','https://nominatim.openstreetmap.org/search'.Smartdock\geocode_key($a));
  file_put_contents($dir.'/'.$key.'.json',json_encode(['expires'=>time()+60,'result'=>['status'=>'found','latitude'=>54.5,'longitude'=>9.8]]));
- $config['geocoding_enabled']=true;file_put_contents($root.'/config.php','<?php return '.var_export($config,true).';');echo '{}';exit;
+ file_put_contents($root.'/geocoding-enabled','1');echo '{}';exit;
 }
-if(in_array('--geocoding-off',$argv,true)){$config['geocoding_enabled']=false;file_put_contents($root.'/config.php','<?php return '.var_export($config,true).';');echo '{}';exit;}
+if(in_array('--geocoding-off',$argv,true)){if(is_file($root.'/geocoding-enabled'))unlink($root.'/geocoding-enabled');echo '{}';exit;}
 
 if(in_array('--legacy-dealer-request',$argv,true)){$db->exec("UPDATE sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id SET r.status='email_pending' WHERE u.email_normalized='applicant@thitronik.de' AND r.status='pending'");echo '{}';exit;}
 if(in_array('--public-status',$argv,true)){
