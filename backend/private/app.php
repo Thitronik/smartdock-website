@@ -106,9 +106,9 @@ function run(array $config): never {
         reply(200, ['ok' => true]);
     }
     if (!$user) reply(401, ['error' => 'Bitte anmelden.']);
-    if ($action === 'dealer-download') {
+    if (in_array($action,['dealer-download','dealer-download-accept'],true)) {
         require_once __DIR__.'/dealer-downloads.php';
-        dealer_download($db,$user,$dealerPortal);
+        dealer_download($db,$user,$dealerPortal,$action,$data);
     }
     if ($action === 'dealer') {
         if(!$dealerPortal)reply(403,['error'=>'Bitte separat im Händlerbereich anmelden.']);

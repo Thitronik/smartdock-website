@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210approval1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210terms1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -544,4 +544,14 @@ test('Geschützte Händler-Unterseiten und verfügbare Ressourcen bleiben in all
  assert.match(module,/Under Development/);assert.match(module,/23.–31.01.2027/);assert.match(module,/A 59/);
  assert.match(module,/action=dealer-download/);
  assert.ok(![...files.keys()].some(path=>path.endsWith('.zip')||path.endsWith('.mp4')),'Originaldownloads gehören nicht in die öffentliche Vorschau');
+});
+
+
+test('Downloads bündeln Serviceunterlagen und verlangen eine ausdrückliche Zustimmung',async()=>{
+ const files=await createOutput();const ui=files.get('assets/dealer-resources.js').toString();
+ assert.match(ui,/index===0\|\|index===1/);assert.doesNotMatch(ui,/grid\.append\(tile\)/);
+ assert.match(ui,/\(Under Development\)/);assert.match(ui,/data-download=\"\$\{id\}\" disabled/);
+ assert.match(ui,/dealer-download-accept/);assert.match(files.get('assets/dealer-portal.css').toString(),/grayscale\(1\)/);
+ const {downloadTerms,DOWNLOAD_TERMS_VERSION}=await import('../src/dealer-resources.js');
+ assert.equal(DOWNLOAD_TERMS_VERSION,'media-20261210-v1');for(const lang of ['de','en','fr','nl','es'])assert.equal(downloadTerms[lang].length,11);
 });
