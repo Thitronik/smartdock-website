@@ -434,9 +434,18 @@ try{
  let ps=(await admin.call('admin')).body;const pr=ps.requests.find(r=>r.email===personalData.email);
  assert.equal((await admin.call('dealer-request-approve',{id:pr.id})).status,200);
  ps=(await admin.call('admin')).body;assert.equal(ps.dealers.find(d=>d.id===ps.memberships.find(m=>m.email===personalData.email).dealer_id).source_system,'smartdock-internal');
+ // An already approved legacy independent membership can be repaired from its application.
+ const independentId=ps.dealers.find(d=>d.source_system==='smartdock-internal').id;
+ assert.equal((await admin.call('membership-company',{id:approvedMembership.id,dealer_id:independentId})).status,200);
+ assert.equal((await admin.call('membership-decision',{id:approvedMembership.id,status:'approved'})).status,200);
+ const beforeRepairMails=(await approvalMails()).length;
+ assert.equal((await admin.call('dealer-request-company',{id:received.id})).status,200);
+ assert.equal((await admin.call('admin')).body.memberships.find(m=>m.id===approvedMembership.id).dealer_id,newCompany.id);
+ assert.equal((await approvalMails()).length,beforeRepairMails,'Repair does not send another approval');
+ assert.equal((await admin.call('dealer-request-company',{id:received.id})).status,409,'Repair is restricted to independent company requests');
  // A second employee with the same corporate domain reuses the newly registered firm.
- const employee=client('dealer');await employee.call('session');
- assert.equal((await employee.call('dealer-request',{...application,email:'employee@unmatched.invalid'})).status,200);
+ const companyEmployee=client('dealer');await companyEmployee.call('session');
+ assert.equal((await companyEmployee.call('dealer-request',{...application,email:'employee@unmatched.invalid'})).status,200);
  let es=(await admin.call('admin')).body;const er=es.requests.find(r=>r.email==='employee@unmatched.invalid');
  assert.equal((await admin.call('dealer-request-approve',{id:er.id})).status,200);
  es=(await admin.call('admin')).body;assert.equal(es.memberships.find(m=>m.email===er.email).dealer_id,newCompany.id);assert.equal(es.dealers.filter(d=>d.company_name===application.company).length,1);
@@ -447,7 +456,7 @@ try{
  assert.equal((await admin.call('dealer-delete',{id:newCompany.id})).status,200);
  let removed=(await admin.call('admin')).body;assert.equal(removed.dealers.find(d=>d.id===newCompany.id).status,'archived');
  assert.ok(removed.memberships.filter(m=>m.dealer_id===newCompany.id).every(m=>m.status==='suspended'));
- assert.equal((await employee.call('login',{email:er.email,password:application.password})).status,401,'Deleted company grants no dealer access');
+ assert.equal((await companyEmployee.call('login',{email:er.email,password:application.password})).status,401,'Deleted company grants no dealer access');
  assert.equal((await admin.call('dealer-restore',{id:newCompany.id})).status,200);
  removed=(await admin.call('admin')).body;assert.equal(removed.dealers.find(d=>d.id===newCompany.id).status,'active');assert.equal(removed.dealers.find(d=>d.id===newCompany.id).finder_status,'unlisted');
  assert.ok(removed.memberships.filter(m=>m.dealer_id===newCompany.id).every(m=>m.status==='suspended'),'Restoration never silently reapproves people');
