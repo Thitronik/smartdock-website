@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const PAGES_BASE = '/smartdock-website';
-const RELEASE = '20261210address1';
+const RELEASE = '20261210resources1';
 const TEXT = /\.(html|js|css|json)$/;
 
 export function validateBase(base) {
@@ -106,10 +106,15 @@ export async function createOutput(base = '', {production=false} = {}) {
     if (!Array.isArray(parsed.items)) throw new Error('Datensatz ohne items: ' + name);
     add('data/' + name, bytes);
   }
-  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-registration.js', 'dealer-server.js', 'dealer-profile.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
+  for (const name of ['product-press.js', 'product-press.css', 'legal-pages.js', 'dealer-link.js', 'dealer-portal.js', 'dealer-registration.js', 'dealer-server.js', 'dealer-resources.js', 'dealer-profile.js', 'dealer-portal.css', 'admin-model.js', 'admin-portal.js', 'admin-server.js', 'newsletter-admin.js', 'admin-portal.css']) add('assets/' + name, await readFile(path.join(ROOT, 'src', name)));
   add('admin/index.html', await readFile(path.join(ROOT, 'src/admin-portal.html')));
   const dealerShell = await readFile(path.join(ROOT, 'src/dealer-portal.html'), 'utf8');
-  for (const lang of ['de', 'en', 'fr', 'nl', 'es']) add((lang === 'de' ? '' : lang + '/') + 'haendlerbereich/index.html', dealerShell.replaceAll('%%LANG%%', lang));
+  for (const lang of ['de', 'en', 'fr', 'nl', 'es']) {
+    for (const section of ['', 'news/', 'downloads/']) add((lang === 'de' ? '' : lang + '/') + 'haendlerbereich/' + section + 'index.html', dealerShell.replaceAll('%%LANG%%', lang));
+  }
+  // Subpages reuse the authenticated dealer portal and existing site header/footer.
+  const portalApp = files.get('assets/index-RRVGC1mK.js').toString('utf8');
+  files.set('assets/index-RRVGC1mK.js', Buffer.from(portalApp.replace(/path:"(\/(?:en\/|fr\/|nl\/|es\/)?haendlerbereich)"/g, 'path:"$1/*"')));
   const countryData = JSON.parse(await readFile(path.join(ROOT, 'backend/private/configuration-countries.json'), 'utf8'));
   add('data/profile-countries.json',JSON.stringify({items:JSON.parse(await readFile(path.join(ROOT,'backend/private/profile-countries.json'),'utf8'))}));
   add('data/dealer-countries.json', JSON.stringify({items:[...new Set(Object.values(countryData).map(country => country.code))].map(code => ({code}))}));

@@ -63,7 +63,7 @@ function run(array $config): never {
         bootstrap_request($config);
     }
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    $read = in_array($action, ['session', 'admin', 'dealer','dealer-profile','finder','newsletter-admin'], true);
+    $read = in_array($action, ['session', 'admin', 'dealer','dealer-profile','finder','newsletter-admin','dealer-download'], true);
     if (($read && $method !== 'GET') || (!$read && $method !== 'POST')) reply(405, ['error' => 'Methode nicht erlaubt.']);
     $data = [];
     if (!$read) {
@@ -105,6 +105,10 @@ function run(array $config): never {
         reply(200, ['ok' => true]);
     }
     if (!$user) reply(401, ['error' => 'Bitte anmelden.']);
+    if ($action === 'dealer-download') {
+        require_once __DIR__.'/dealer-downloads.php';
+        dealer_download($db,$user,$dealerPortal);
+    }
     if ($action === 'dealer') {
         if(!$dealerPortal)reply(403,['error'=>'Bitte separat im Händlerbereich anmelden.']);
         $q=$db->prepare("SELECT d.id,d.company_name,(d.source_system IS NULL OR d.source_system<>'smartdock-internal') AS can_invite FROM sd_dealer_memberships m JOIN sd_dealer d ON d.id=m.dealer_id WHERE m.user_id=? AND m.status='approved' AND d.status='active'");

@@ -7,3 +7,6 @@ _site/
 *.log
 .migration-*
 output/
+
+# Protected dealer originals are deployed separately.
+backend/private/dealer-downloads/

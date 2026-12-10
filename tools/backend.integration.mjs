@@ -83,6 +83,7 @@ try{
  const fixture=JSON.parse(execFileSync(php,['backend/tests/fixture.php','--seed'],{env,encoding:'utf8'}));
  const guest=client();let result=await guest.call('session');assert.equal(result.status,200);assert.equal(result.body.user,null);assert.equal(result.body.csrf.length,64);assert.match(result.headers.get('set-cookie'),/secure/i);assert.match(result.headers.get('set-cookie'),/HttpOnly/i);assert.match(result.headers.get('set-cookie'),/SameSite=Strict/i);
  assert.equal((await guest.call('admin')).status,401);
+ assert.equal((await guest.page('dealer-download&file=logos')).status,401);
  assert.equal((await guest.call('membership-decision',{id:1,status:'approved'},{headers:{'X-CSRF-Token':'wrong'}})).status,403);
  assert.equal((await guest.call('login',{email:'marketing@thitronik.de',password:'wrong'})).status,401);
  assert.equal((await guest.call('login',{email:'outsider@example.invalid',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
@@ -91,6 +92,10 @@ try{
  const admin=client();await admin.call('session');assert.equal((await admin.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:'invalid'})).status,401);
  assert.equal((await admin.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,200);
  assert.equal((await admin.call('admin')).body.dealers[0].finder_status,'unlisted');
+ assert.equal((await admin.page('dealer-download&file=logos')).status,403,'Admin-Sitzung ersetzt keinen Händlerzugang');
+ assert.equal((await dealer.page('dealer-download&file=../../config.php')).status,404,'Download-IDs erlauben keine Dateipfade');
+ assert.equal((await dealer.page('dealer-download&file=unknown')).status,404);
+ assert.equal((await dealer.page('dealer-download&file=logos')).status,503,'Fehlende Originaldatei wird nicht als erfolgreicher Download ausgegeben');
  { // Approved dealers may edit only their own profile and company, never protected fields.
  const profile=(await dealer.call('dealer-profile')).body;const owned=profile.companies[0];
  assert.equal((await guest.call('dealer-profile')).status,401);
