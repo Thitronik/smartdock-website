@@ -64,3 +64,9 @@ Zertifikatsprüfung bleibt aktiv, Antwortgröße maximal 256 KiB. Diagnosecodes 
 Admin unterscheiden Speicherrechte (`storage_directory`, `storage_lock`,
 `storage_write`), Transport (`transport_*`), HTTP-Status (`http_*`) und ungültige
 Antworten (`response_*`). Sie enthalten weder Anschrift noch private Serverpfade.
+
+Am 10.12.2026 im Hetzner-PHP-Menü geprüft: PHP 8.4, `allow_url_fopen`
+ausgeschaltet. Der frühere reine Stream-Aufruf scheiterte daher lokal. Die
+cURL-Abfrage wurde anschließend über den angemeldeten Live-Admin erfolgreich
+ausgeführt. Ein Straßenmittelpunkt ohne Hausnummer bleibt bewusst ein
+Prüffall und wird nicht automatisch als genauer Firmenstandort gespeichert.
