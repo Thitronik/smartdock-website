@@ -38,8 +38,8 @@ test('Navigation unter Pages verdoppelt den Präfix nicht und verändert keine f
 test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle historischen Seiten', async () => {
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
-  assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 128);
-  assert.equal(root.size, 246);
+  assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 138);
+  assert.equal(root.size, 257);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210address1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210resources1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -531,4 +531,17 @@ test('Abgeglichene Anschrift hat eine eigene bestätigte Übernahme im offenen E
  const action=ui.slice(ui.indexOf('if(button.dataset.addressApply)'),ui.indexOf('if(button.dataset.geocode)'));
  assert.doesNotMatch(action,/await load\(/);assert.match(action,/textContent=result\.address\.original_address/);
  assert.match(files.get('assets/admin-portal.css').toString(),/dealer-table\{min-width:0;table-layout:fixed;width:100%/);
+});
+
+
+test('Geschützte Händler-Unterseiten und verfügbare Ressourcen bleiben in allen Sprachen erreichbar', async()=>{
+ const files=await createOutput();
+ for(const prefix of ['', 'en/', 'fr/', 'nl/', 'es/']){
+  for(const section of ['news','downloads'])assert.ok(files.has(prefix+'haendlerbereich/'+section+'/index.html'));
+  assert.ok(files.get('assets/index-RRVGC1mK.js').toString().includes('path:"/'+prefix+'haendlerbereich/*"'));
+ }
+ const module=files.get('assets/dealer-resources.js').toString();
+ assert.match(module,/Under Development/);assert.match(module,/23.–31.01.2027/);assert.match(module,/A 59/);
+ assert.match(module,/action=dealer-download/);
+ assert.ok(![...files.keys()].some(path=>path.endsWith('.zip')||path.endsWith('.mp4')),'Originaldownloads gehören nicht in die öffentliche Vorschau');
 });
