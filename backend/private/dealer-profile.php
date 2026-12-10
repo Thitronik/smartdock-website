@@ -11,7 +11,7 @@ function dealer_profile_route(\PDO $db,array $user,string $action,array $data,ar
     if($action==='dealer-profile'){
         $companies=dealer_profile_memberships($db,(int)$user['id']);
         if(!$companies)reply(403,['error'=>'Kein freigeschalteter Händlerzugang.']);
-        reply(200,['person'=>['first_name'=>$user['first_name'],'last_name'=>$user['last_name']], 'companies'=>array_map(function($d){$d=dealer_address_fields($d);$d['can_edit_company']=($d['source_system']??'')!=='smartdock-internal';unset($d['source_system']);return $d;},$companies)]);
+        reply(200,['person'=>['first_name'=>$user['first_name'],'last_name'=>$user['last_name']], 'companies'=>array_map(function($d) use ($db){$d=dealer_address_fields($d);$pending=dealer_company_changes($db,(int)$d['id']);$d['pending_change']=$pending[0]['values']??null;$d['can_edit_company']=($d['source_system']??'')!=='smartdock-internal';unset($d['source_system']);return $d;},$companies)]);
     }
     // Reject protected/unknown keys rather than silently accepting tampered forms.
     $allowed=$action==='dealer-profile-save'?['dealer_id','first_name','last_name','position','phone']:['dealer_id','updated_at','company_name','street','house_number','postal_code','city','country_code','public_phone','website'];
@@ -47,13 +47,11 @@ function dealer_profile_route(\PDO $db,array $user,string $action,array $data,ar
         }else{
             if(($company['source_system']??'')==='smartdock-internal'){$db->rollBack();reply(403,['error'=>'Dieser Zugang hat keine bearbeitbare Händlerfirma.']);}
             if($revision!==$company['updated_at']){$db->rollBack();reply(409,['error'=>'Die Firmendaten wurden inzwischen geändert. Bitte lade das Profil neu.']);}
-            $old=dealer_address_fields($company);$moved=!geocode_same_location(geocode_address($old),geocode_address($v));
-            $q=$db->prepare('UPDATE sd_dealer SET company_name=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_phone=?,website=?,original_address=?,latitude=IF(?,NULL,latitude),longitude=IF(?,NULL,longitude),finder_status=IF(? AND finder_status=\'approved\',\'pending\',finder_status) WHERE id=?');
-            $q->execute([...array_values($v),dealer_address_text($v),$moved,$moved,$moved,$id]);
-            audit($db,(int)$user['id'],'dealer.company_profile_updated','dealer',$id,['fields'=>array_keys($v),'address_changed'=>$moved]);
+            $previous=[];foreach(array_keys($v) as $field)$previous[$field]=$company[$field]??null;
+            foreach(dealer_company_changes($db,$id) as $pending) audit($db,(int)$user['id'],'dealer.company_change_closed','dealer',$id,['request_id'=>(int)$pending['id'],'decision'=>'superseded']);
+            audit($db,(int)$user['id'],'dealer.company_change_requested','dealer',$id,['values'=>$v,'previous'=>$previous,'revision'=>$company['updated_at']]);
         }
         $db->commit();
     }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-    $geocoding=$action==='dealer-company-save'&&($moved??false)?geocode_dealer($db,$config,$id,(int)$user['id']):['status'=>'not_applicable'];
-    reply(200,['ok'=>true,'addressChanged'=>$moved??false,'geocoding'=>$geocoding]);
+    reply(200,['ok'=>true,'pendingApproval'=>$action==='dealer-company-save']);
 }

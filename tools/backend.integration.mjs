@@ -112,7 +112,13 @@ try{
  assert.equal((await dealer.call('dealer-company-save',{...companyProfile,dealer_id:999999})).status,403);
  assert.equal((await dealer.call('dealer-company-save',{...companyProfile,updated_at:'old'})).status,409);
  assert.equal((await dealer.call('dealer-company-save',companyProfile)).status,200);
- const changedCompany=(await dealer.call('dealer-profile')).body.companies[0];assert.equal(changedCompany.postal_code,'01234');assert.equal(changedCompany.original_address,'Profile Street 07, 01234 Profile City');
+ const pendingCompany=(await dealer.call('dealer-profile')).body.companies[0];assert.equal(pendingCompany.pending_change.postal_code,'01234');assert.equal(pendingCompany.postal_code,owned.postal_code,'Published data stay unchanged until staff approval');
+ const pending=(await admin.call('admin')).body.companyChanges.find(c=>c.dealer_id===owned.id);assert.ok(pending);
+ assert.equal((await guest.call('dealer-company-change-decision',{id:pending.id,decision:'approved'})).status,401);
+ assert.equal((await dealer.call('dealer-company-change-decision',{id:pending.id,decision:'approved'})).status,403);
+ assert.equal((await admin.call('dealer-company-change-decision',{id:pending.id,decision:'approved'})).status,200);
+ assert.equal((await admin.call('dealer-company-change-decision',{id:pending.id,decision:'approved'})).status,409,'A proposal cannot be approved twice');
+ const changedCompany=(await dealer.call('dealer-profile')).body.companies[0];assert.equal(changedCompany.pending_change,null);assert.equal(changedCompany.postal_code,'01234');assert.equal(changedCompany.original_address,'Profile Street 07, 01234 Profile City');
  assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===owned.id).latitude,null,'Address change clears obsolete map position');
  }
  // Invitation-only registration: staff chooses the firm; scanners cannot activate.
@@ -175,6 +181,20 @@ try{
  const finderSetup=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
  assert.equal((await admin.call('dealer-update',{...finderSetup,latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);assert.equal((await dealer.call('dealer')).status,200);
+ { // Contact changes must not bypass review on an already published dealer.
+ const current=(await dealer.call('dealer-profile')).body.companies.find(c=>c.id===1);
+ const change=Object.fromEntries(['company_name','street','house_number','postal_code','city','country_code','public_phone','website','updated_at'].map(k=>[k,current[k]??'']));change.dealer_id=1;change.public_phone='777777';
+ const before=(await guest.call('finder')).body.dealers.find(d=>d.id===1);
+ assert.equal((await dealer.call('dealer-company-save',change)).body.pendingApproval,true);
+ assert.deepEqual((await guest.call('finder')).body.dealers.find(d=>d.id===1),before,'Pending contact changes cannot leak into public finder');
+ let pending=(await admin.call('admin')).body.companyChanges.find(c=>c.dealer_id===1);
+ assert.equal((await admin.call('dealer-company-change-decision',{id:pending.id,decision:'rejected'})).status,200);
+ assert.deepEqual((await guest.call('finder')).body.dealers.find(d=>d.id===1),before,'Rejected changes preserve the public record');
+ await dealer.call('dealer-company-save',change);
+ pending=(await admin.call('admin')).body.companyChanges.find(c=>c.dealer_id===1);
+ assert.equal((await admin.call('dealer-company-change-decision',{id:pending.id,decision:'approved'})).status,200);
+ const published=(await guest.call('finder')).body.dealers.find(d=>d.id===1);assert.equal(published.public_phone,'777777');assert.equal(published.latitude,before.latitude);assert.equal(published.longitude,before.longitude);
+ }
  assert.equal((await guest.call('dealer-coordinates',{id:1,latitude:54,longitude:10})).status,401,'Manual coordinates require staff');
  assert.equal((await admin.call('dealer-coordinates',{id:1,latitude:91,longitude:10})).status,400);
  assert.equal((await admin.call('dealer-coordinates',{id:1,latitude:54})).status,400);
