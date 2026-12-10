@@ -72,14 +72,14 @@ function dealer_confirmation_reminder(\PDO $db,array $config,array $staff,array 
 function dealer_request_values(array $data): array {
     $v=[];
     foreach(['company'=>254,'dealer_number'=>100,'vat_id'=>100,'street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country'=>8,'phone'=>100,'first_name'=>200,'last_name'=>200] as $key=>$max) {
-        $v[$key]=access_field($data,$key,$max,!in_array($key,['vat_id','phone','dealer_number'],true));
+        $v[$key]=access_field($data,$key,$max,in_array($key,['first_name','last_name'],true));
     }
     $v['email']=normalized_email(access_field($data,'email',254));
     $v['language']=$data['language']??'de';
     if(!in_array($v['language'],['de','en','fr','nl','es'],true))throw new \InvalidArgumentException('Invalid language.');
     if(($data['terms']??false)!==true||!in_array($data['terms_version']??'',['dealer-terms-2026-12-01','dealer-terms-2026-12-02'],true))throw new \InvalidArgumentException('Terms required.');
     $countries=json_decode(file_get_contents(__DIR__.'/configuration-countries.json'),true,16,JSON_THROW_ON_ERROR);
-    if(!in_array($v['country'],array_column($countries,'code'),true))throw new \InvalidArgumentException('Invalid country.');
+    if($v['country']!==''&&!in_array($v['country'],array_column($countries,'code'),true))throw new \InvalidArgumentException('Invalid country.');
     $password=$data['password']??null;
     if(!is_string($password)||strlen($password)<12||strlen($password)>72||str_contains($password,"\0")||!is_string($data['repeat']??null)||!hash_equals($password,$data['repeat']))throw new \InvalidArgumentException('Invalid password.');
     return $v;
@@ -168,14 +168,29 @@ function confirm_dealer_request(\PDO $db,array $config,array $token,array $user)
     $recipient=$config['dealer_approval_email']??'';if($recipient==='')throw new \RuntimeException('Approval recipient unavailable.');
     queue_mail($db,$config,'dealer_approval_notification',$recipient,'SMARTDOCK: Händlerzugang prüfen',implode("\n",$lines),'dealer-approval-'.$approval['id'],(int)$user['id'],$approval['id']);
 }
+// Only the staff approval creates/reuses a company; a blank company is independent access.
+function dealer_company_for_request(\PDO $db,array $request): int {
+    if(trim((string)$request['company_name'])==='')return independent_access_container($db);
+    // Serialise company matching/creation to avoid duplicate firms on concurrent approvals.
+    $dealers=$db->query("SELECT id,company_name,public_email FROM sd_dealer WHERE status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal') ORDER BY id FOR UPDATE")->fetchAll();
+    $id=matching_dealer_domain($request['email'],$dealers);
+    if($id!==null)return $id;
+    $q=$db->prepare("SELECT id FROM sd_dealer WHERE status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal') AND company_name=? LIMIT 2 FOR UPDATE");$q->execute([trim($request['company_name'])]);$matches=$q->fetchAll();
+    if(count($matches)>1)throw new \InvalidArgumentException('Mehrere Firmen mit diesem Namen vorhanden. Bitte die Firmenzuordnung zuerst prüfen.');
+    if($matches)return (int)$matches[0]['id'];
+    $country=preg_match('/\A[A-Z]{2}\z/D',$request['country']??'')?$request['country']:'ZZ';
+    $address=['street'=>$request['street'],'house_number'=>$request['house_number'],'postal_code'=>$request['postal_code'],'city'=>$request['city'],'country_code'=>$country];
+    $q=$db->prepare("INSERT INTO sd_dealer(company_name,dealer_number,street,house_number,postal_code,city,country_code,original_country,original_address,public_email,public_phone,finder_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,'unlisted')");
+    $q->execute([$request['company_name'],$request['dealer_number']?:null,$request['street'],$request['house_number'],$request['postal_code'],$request['city'],$country,$request['country'],dealer_address_text($address),$request['email'],$request['phone']]);
+    return (int)$db->lastInsertId();
+}
 function approve_dealer_request(\PDO $db,array $config,int $id,array $staff): void {
     require_staff($staff,['admin','approver']);
     $q=$db->prepare('SELECT r.*,u.email,u.login_realm,u.status AS user_status FROM sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id WHERE r.id=? FOR UPDATE');$q->execute([$id]);$request=$q->fetch();
     if(!$request||$request['login_realm']!=='dealer'||$request['user_status']==='suspended')throw new \InvalidArgumentException('Diese Händleranfrage kann nicht freigeschaltet werden.');
     if($request['status']==='approved')return;
     if(!in_array($request['status'],['pending','email_pending'],true))throw new \InvalidArgumentException('Diese Anfrage ist nicht mehr offen.');
-    $dealerId=matching_dealer_domain($request['email'],$db->query("SELECT id,public_email FROM sd_dealer WHERE status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')")->fetchAll());
-    if($dealerId===null)$dealerId=independent_access_container($db);
+    $dealerId=dealer_company_for_request($db,$request);
     // A verified company number is never silently overwritten by another applicant.
     if(!empty($request['dealer_number'])){
         $q=$db->prepare("UPDATE sd_dealer SET dealer_number=? WHERE id=? AND (dealer_number IS NULL OR dealer_number='') AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$request['dealer_number'],$dealerId]);

@@ -211,6 +211,41 @@ function run(array $config): never {
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
         reply(200,['ok'=>true]);
     }
+    if(in_array($action,['dealer-delete','dealer-restore'],true)) {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$id)reply(400,['error'=>'Firma fehlt.']);
+        $db->beginTransaction();
+        try{
+            $q=$db->prepare('SELECT * FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$company=$q->fetch();
+            if(!$company||$company['source_system']==='smartdock-internal'){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            if($action==='dealer-delete'){
+                $q=$db->prepare("UPDATE sd_dealer_memberships SET status='suspended',decided_at=UTC_TIMESTAMP(6),decided_by=? WHERE dealer_id=?");$q->execute([$user['id'],$id]);
+                $q=$db->prepare("UPDATE sd_dealer_invitations SET revoked_at=UTC_TIMESTAMP(6) WHERE dealer_id=? AND consumed_at IS NULL AND revoked_at IS NULL");$q->execute([$id]);
+                $q=$db->prepare("UPDATE sd_user_tokens SET revoked_at=UTC_TIMESTAMP(6) WHERE membership_id IN (SELECT id FROM sd_dealer_memberships WHERE dealer_id=?) AND consumed_at IS NULL AND revoked_at IS NULL");$q->execute([$id]);
+                $q=$db->prepare("UPDATE sd_dealer SET status='archived',finder_status='suspended' WHERE id=?");$q->execute([$id]);
+            }else{
+                $q=$db->prepare("UPDATE sd_dealer SET status='active',finder_status='unlisted' WHERE id=?");$q->execute([$id]);
+            }
+            audit($db,(int)$user['id'],$action==='dealer-delete'?'dealer.deleted':'dealer.restored','dealer',$id,[]);$db->commit();
+        }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        reply(200,['ok'=>true]);
+    }
+    if($action==='dealer-request-company') {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$id)reply(400,['error'=>'Anfrage fehlt.']);
+        $db->beginTransaction();
+        try{
+            $q=$db->prepare("SELECT r.*,u.email,m.dealer_id,m.status AS member_status,d.source_system FROM sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id JOIN sd_dealer_memberships m ON m.id=r.membership_id JOIN sd_dealer d ON d.id=m.dealer_id WHERE r.id=? AND u.login_realm='dealer' FOR UPDATE");$q->execute([$id]);$r=$q->fetch();
+            if(!$r||$r['status']!=='approved'||$r['member_status']!=='approved'||$r['source_system']!=='smartdock-internal'||trim($r['company_name'])===''){$db->rollBack();reply(409,['error'=>'Nur bereits freigegebene weitere Zugänge mit Firmenanfrage können übernommen werden.']);}
+            $dealerId=dealer_company_for_request($db,$r);
+            $q=$db->prepare('UPDATE sd_dealer_memberships SET dealer_id=? WHERE id=?');$q->execute([$dealerId,$r['membership_id']]);
+            audit($db,(int)$user['id'],'dealer.request_company_repaired','membership',(int)$r['membership_id'],['dealer_id'=>$dealerId]);$db->commit();
+        }catch(\InvalidArgumentException $e){if($db->inTransaction())$db->rollBack();reply(400,['error'=>$e->getMessage()]);}
+        catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        reply(200,['ok'=>true]);
+    }
     if($action==='membership-delete') {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);

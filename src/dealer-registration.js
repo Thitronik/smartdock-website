@@ -23,9 +23,9 @@ export async function mountDealerRegistration(root, language) {
   const section = document.createElement('details');
   section.className = 'card dealer-registration';
   section.innerHTML = `<summary>${escape(t[0])}</summary><p>${escape(t[24])}</p><form id="dealer-request"><div class="dealer-registration-grid">${fields.map(([name,index,autocomplete,max]) => {
-    const optional = ['vat_id','phone','dealer_number'].includes(name);
+    const optional = !['first_name','last_name','email','password','repeat'].includes(name);
     const label = `<label for="request-${name}">${escape(t[index])}${optional?'':' *'}</label>`;
-    if (name === 'country') return `<div>${label}<select id="request-country" name="country" autocomplete="country" required><option value="">${escape(t[17])}</option>${countries.items.map(country => `<option value="${country.code}">${escape(country.code==='NONEU'?({de:'Nicht-EU (Export)',en:'Non-EU (export)',fr:'Hors UE (exportation)',nl:'Buiten de EU (export)',es:'Fuera de la UE (exportación)'})[language]:region.of(country.code))}</option>`).join('')}</select></div>`;
+    if (name === 'country') return `<div>${label}<select id="request-country" name="country" autocomplete="country"><option value="">${escape(t[17])}</option>${countries.items.map(country => `<option value="${country.code}">${escape(country.code==='NONEU'?({de:'Nicht-EU (Export)',en:'Non-EU (export)',fr:'Hors UE (exportation)',nl:'Buiten de EU (export)',es:'Fuera de la UE (exportación)'})[language]:region.of(country.code))}</option>`).join('')}</select></div>`;
     const type = ['password','repeat'].includes(name)?'password':name === 'email'?'email':name === 'phone'?'tel':'text';
     return `<div>${label}<input id="request-${name}" name="${name}" type="${type}" autocomplete="${autocomplete}" maxlength="${max}" ${optional?'':'required'} ${type==='password'?'minlength="12" aria-describedby="request-password-help"':''}></div>`;
   }).join('')}</div><p id="request-password-help" class="muted">${escape(t[18])}</p><label class="dealer-terms-consent"><input name="terms" type="checkbox" required> <span>${escape(t[15])} <a href="${url((language==='de'?'':'/'+language)+'/haendlerbereich/nutzungsbedingungen/')}" target="_blank" rel="noopener">${escape(t[16])}</a>. *</span></label><div class="registration-trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div><button type="submit">${escape(t[14])}</button><p class="registration-status" role="status" aria-live="polite"></p></form>`;
@@ -101,7 +101,7 @@ function enhanceCountrySelect(select) {
   trigger.setAttribute('role', 'combobox');
   trigger.setAttribute('aria-haspopup', 'listbox');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-required', 'true');
+  trigger.setAttribute('aria-required', String(select.required));
   trigger.setAttribute('aria-controls', 'request-country-options');
   trigger.setAttribute('aria-labelledby', label.id + ' request-country-value');
   trigger.innerHTML = '<span id="request-country-value"></span><span class="country-chevron" aria-hidden="true"></span>';
@@ -111,7 +111,7 @@ function enhanceCountrySelect(select) {
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-labelledby', label.id);
   list.hidden = true;
-  const options = [...select.options].filter(option => option.value);
+  const options = [...select.options];
   const items = options.map((option, index) => {
     const item = document.createElement('div');
     item.id = 'request-country-option-' + index;

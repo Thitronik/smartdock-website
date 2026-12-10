@@ -384,8 +384,12 @@ try{
  const approvedRequest=approvedSnapshot.requests.find(r=>r.id===received.id);
  const approvedMembership=approvedSnapshot.memberships.find(m=>m.id===approvedRequest.membership_id);
  assert.equal(approvedRequest.status,'approved');assert.equal(approvedMembership.status,'approved');
- assert.equal(approvedMembership.dealer_id,approvedSnapshot.dealers.find(d=>d.source_system==='smartdock-internal').id,'Unmatched domain goes to further access');
- assert.equal(approvedSnapshot.dealers.length,countBeforeApproval,'No public company created for an access request');
+ const newCompany=approvedSnapshot.dealers.find(d=>d.id===approvedMembership.dealer_id);
+ assert.equal(newCompany.company_name,application.company,'Company request creates a real company');
+ assert.equal(newCompany.public_email,application.email);assert.equal(newCompany.dealer_number,'000045-AB');
+ for(const field of ['street','house_number','postal_code','city'])assert.equal(newCompany[field],application[field]);
+ assert.equal(newCompany.finder_status,'unlisted','Company approval does not publish an ungeocoded map entry');
+ assert.equal(approvedSnapshot.dealers.length,countBeforeApproval+1,'Exactly one company created on approval');
  const approvalMails=()=>mails().then(rows=>rows.filter(m=>m.type==='dealer_decision'&&m.to===application.email));
  assert.equal((await approvalMails()).length,1);assert.match((await approvalMails())[0].subject,/validé/);assert.match((await approvalMails())[0].body,/fr\/haendlerbereich/);
  assert.equal((await admin.call('dealer-request-approve',{id:received.id})).status,200);assert.equal((await approvalMails()).length,1,'Repeat approval does not duplicate notification');
@@ -423,6 +427,30 @@ try{
  assert.equal((await optionalNumber.call('dealer-profile')).status,401,'Unapproved applicant cannot read company profiles');
  assert.equal((await admin.call('dealer-request-number',{id:blankRequest.id,dealer_number:'000099'})).status,200,'Admin can supply an initially missing number');
  assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===blankRequest.id).dealer_number,'000099');
+ // Company-free internal request never inherits the corporate company from its email domain.
+ const personal=client('dealer');await personal.call('session');
+ const personalData={...application,email:'personal-only@thitronik.de',company:'',dealer_number:'',street:'',house_number:'',postal_code:'',city:'',country:''};
+ assert.equal((await personal.call('dealer-request',personalData)).status,200,'All company fields may be blank');
+ let ps=(await admin.call('admin')).body;const pr=ps.requests.find(r=>r.email===personalData.email);
+ assert.equal((await admin.call('dealer-request-approve',{id:pr.id})).status,200);
+ ps=(await admin.call('admin')).body;assert.equal(ps.dealers.find(d=>d.id===ps.memberships.find(m=>m.email===personalData.email).dealer_id).source_system,'smartdock-internal');
+ // A second employee with the same corporate domain reuses the newly registered firm.
+ const employee=client('dealer');await employee.call('session');
+ assert.equal((await employee.call('dealer-request',{...application,email:'employee@unmatched.invalid'})).status,200);
+ let es=(await admin.call('admin')).body;const er=es.requests.find(r=>r.email==='employee@unmatched.invalid');
+ assert.equal((await admin.call('dealer-request-approve',{id:er.id})).status,200);
+ es=(await admin.call('admin')).body;assert.equal(es.memberships.find(m=>m.email===er.email).dealer_id,newCompany.id);assert.equal(es.dealers.filter(d=>d.company_name===application.company).length,1);
+ // Reconcile an already approved legacy independent access without sending another approval.
+ assert.equal((await personal.call('login',{email:personalData.email,password:personalData.password})).status,200);
+ assert.equal((await personal.call('dealer-delete',{id:newCompany.id})).status,403,'Dealers cannot delete companies');
+ // Soft deletion preserves history and other companies while closing only this company.
+ assert.equal((await admin.call('dealer-delete',{id:newCompany.id})).status,200);
+ let removed=(await admin.call('admin')).body;assert.equal(removed.dealers.find(d=>d.id===newCompany.id).status,'archived');
+ assert.ok(removed.memberships.filter(m=>m.dealer_id===newCompany.id).every(m=>m.status==='suspended'));
+ assert.equal((await employee.call('login',{email:er.email,password:application.password})).status,401,'Deleted company grants no dealer access');
+ assert.equal((await admin.call('dealer-restore',{id:newCompany.id})).status,200);
+ removed=(await admin.call('admin')).body;assert.equal(removed.dealers.find(d=>d.id===newCompany.id).status,'active');assert.equal(removed.dealers.find(d=>d.id===newCompany.id).finder_status,'unlisted');
+ assert.ok(removed.memberships.filter(m=>m.dealer_id===newCompany.id).every(m=>m.status==='suspended'),'Restoration never silently reapproves people');
  const replay=client();await replay.call('session');assert.equal((await replay.call('login',{email:'marketing@thitronik.de',password:'FictionalPassword-OnlyForCI!',otp:fixture.otp})).status,401);
  execFileSync(php,['backend/tests/fixture.php','--remove-proof'],{env});assert.equal((await admin.call('admin')).status,403,'Mail proof is checked on existing sessions');
  const noProof=client();await noProof.call('session');assert.equal((await noProof.call('login',{email:'marketing@thitronik.de',password:setup.password,otp:otp(secret)})).status,401);
