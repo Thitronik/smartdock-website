@@ -47,3 +47,5 @@
 #portal .country-option[aria-selected=true]::after{content:'✓';position:absolute;right:10px}
 
 #portal .registration-status[data-state=success]{margin-top:24px;padding:18px;border:1px solid #bceb02;border-radius:12px;background:#bceb0212;color:hsl(var(--foreground));text-align:center;line-height:1.6}#portal .registration-status:focus{outline:none}
+
+.sd-dealer-portal .dealer-profile{margin-top:24px}.sd-dealer-portal .dealer-profile>summary{cursor:pointer;color:hsl(var(--primary));font-size:20px;font-weight:600}.sd-dealer-portal .dealer-profile[open]>summary{margin-bottom:24px}.sd-dealer-portal .dealer-profile section+section,.sd-dealer-portal .dealer-profile form+form{border-top:1px solid hsl(var(--border));padding-top:24px;margin-top:24px}.sd-dealer-portal .dealer-profile select{width:100%;min-width:0;box-sizing:border-box;color:hsl(var(--foreground));background:hsl(var(--background));border:1px solid hsl(var(--border));padding:12px;border-radius:12px;font:inherit}.sd-dealer-portal .dealer-profile .fields>*{min-width:0}.sd-dealer-portal .dealer-profile input{max-width:100%}.sd-dealer-portal .dealer-profile [role=status]{margin-top:12px}

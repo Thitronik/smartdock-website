@@ -13,6 +13,9 @@ return [
     'mfa_directory' => __DIR__ . '/mfa', // encrypted enrollment records, 0700
     'rate_key' => '', // at least 32 random bytes, stored as hex
     'dummy_password_hash' => '', // bcrypt/Argon2 hash for uniform login failure
+    'geocoding_enabled' => true, // Nominatim: single address per staff action, cached, at most 1 request/second
+    'geocoding_endpoint' => 'https://nominatim.openstreetmap.org/search', // configurable without a software update
+    'geocoding_state_directory' => dirname(__DIR__).'/smartdock-geocoding-state', // use SAME private path for live + test
     'staff_allowlist' => [], // exact normalized addresses, never domain wildcard
     'staff_email_domain' => 'thitronik.de', // domain AND individual approval required
     'mail_from' => '', // existing Hetzner mailbox @smartdock.de; empty disables setup

@@ -38,8 +38,8 @@ test('Navigation unter Pages verdoppelt den Präfix nicht und verändert keine f
 test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle historischen Seiten', async () => {
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
-  assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 127);
-  assert.equal(root.size, 242);
+  assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 128);
+  assert.equal(root.size, 246);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -465,8 +465,42 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261202address1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210live2'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
+});
+
+test('Händlerprofil ist fünfsprachig und Händlernummer bleibt außerhalb der Profilformulare',async()=>{
+ const files=await createOutput();const profile=files.get('assets/dealer-profile.js').toString();
+ assert.ok(files.has('data/profile-countries.json'));for(const lang of ['de','en','fr','nl','es'])assert.ok(profile.includes(lang+':['));
+ assert.doesNotMatch(profile,/name="dealer_number"/);assert.match(profile,/dealer-company-save/);assert.match(profile,/dealer-profile-save/);
+ const registration=files.get('assets/dealer-registration.js').toString();assert.ok(registration.includes("!['first_name','last_name','email','password','repeat'].includes(name)"));
+});
+
+
+test('Händlerfinder-Freigabe bleibt eigenständig und wird hervorgehoben',async()=>{
+ const files=await createOutput();const ui=files.get('assets/admin-server.js').toString();
+ assert.match(ui,/Händlerfinder-Freigabe ausstehend/);assert.match(ui,/finder-approval-needed/);assert.match(ui,/data-geocode=/);
+ assert.match(files.get('assets/admin-portal.css').toString(),/finder-approval-needed:disabled/);
+});
+
+test('WiPro Marine existiert unverlinkt und bleibt auch produktiv noindex',async()=>{
+ const files=await createOutput('',{production:true});
+ const name='wipro-marine/index.html',html=files.get(name).toString();
+ assert.match(html,/<h1>Coming soon<\/h1>/);assert.match(html,/noindex,nofollow/);
+ assert.match(html,/wipro-marine-app\.js/);
+ const app=files.get('assets/wipro-marine-app.js').toString();
+ assert.match(app,/path:"\/wipro-marine"/);assert.match(app,/children:"Coming soon"/);
+ assert.match(app,/r\.jsx\(gH,\{\}\)/);assert.match(app,/r\.jsx\(vH,\{\}\)/);
+ assert.doesNotMatch(html,/<(?:nav|a)\b/);
+ for(const [path,bytes] of files)if(path!==name&&path!=='assets/wipro-marine-app.js'&&/\.(?:html|js|xml)$/.test(path))assert.ok(!bytes.toString().includes('/wipro-marine'),path+' verlinkt die Unterseite nicht');
+});
+
+
+test('Produktive HTML-Einstiege enthalten keine Testumgebungs-Hinweise',async()=>{
+ const files=await createOutput('',{production:true});
+ for(const [name,bytes] of files)if(name.endsWith('.html'))assert.doesNotMatch(bytes.toString(),/TESTVORSCHAU|TESTUMGEBUNG|Testdatenbank|Testseite/,name);
+ const admin=files.get('assets/admin-server.js').toString();assert.doesNotMatch(admin,/Änderung in der Testdatenbank gespeichert/);
+ assert.match(files.get('assets/newsletter-admin.js').toString(),/Probenewsletter an alle aktiven Admins/);
 });

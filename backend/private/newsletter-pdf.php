@@ -16,7 +16,7 @@ function newsletter_pdf(array $content,string $unsubscribe,array $config): strin
     $pdf->SetFont('Helvetica','',11);$pdf->MultiCell(170,6,$pdf->encoded($content['text']));$pdf->Ln(8);
     if($content['button_url']){$pdf->SetDrawColor(188,235,2);$pdf->SetFont('Helvetica','B',11);$pdf->Cell(170,12,$pdf->encoded($content['button_label']),1,1,'C',false,$content['button_url']);$pdf->Ln(8);}
     $pdf->SetFont('Helvetica','',9);$pdf->MultiCell(170,5,$pdf->encoded($config['newsletter_footer']??'SMARTDOCK · Thitronik GmbH'));$pdf->Ln(4);
-    $pdf->Cell(170,6,$pdf->encoded($unsubscribe!==''?'Newsletter abmelden':'Testnewsletter – kein Abonnement.'),0,1,'L',false,$unsubscribe);
+    $pdf->Cell(170,6,$pdf->encoded($unsubscribe!==''?'Newsletter abmelden':'Probenewsletter – kein Abonnement.'),0,1,'L',false,$unsubscribe);
     return $pdf->Output('S');
 }
 

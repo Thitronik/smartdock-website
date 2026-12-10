@@ -83,7 +83,7 @@ function newsletter_html(array $content,string $unsubscribe,array $config): stri
     $button=$content['button_url']?'<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:separate;border:0"><tr><td class="sd-cta" style="background:transparent;border:2px solid #bceb02;border-radius:24px;text-align:center"><a class="sd-cta-text" href="'.$e($content['button_url']).'" style="display:inline-block;padding:12px 22px;border:0;border-radius:22px;color:#1d1d1b;font:700 16px/24px Arial,Helvetica,sans-serif;text-decoration:none">'.$e($content['button_label']).'</a></td></tr></table>':'';
     $footer=nl2br($e($config['newsletter_footer']??'SMARTDOCK · Thitronik GmbH'));
     $imprint=$e($config['origin'].'/impressum/');$privacy=$e($config['origin'].'/datenschutz/');$unsubscribe=$e($unsubscribe);
-    $unsubscribeHtml=$unsubscribe!==''?'<a class="sd-link" href="'.$unsubscribe.'" style="color:#1d1d1b;text-decoration:underline">Newsletter abmelden</a>':'Testnewsletter – kein Abonnement.';
+    $unsubscribeHtml=$unsubscribe!==''?'<a class="sd-link" href="'.$unsubscribe.'" style="color:#1d1d1b;text-decoration:underline">Newsletter abmelden</a>':'Probenewsletter – kein Abonnement.';
     return <<<HTML
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
@@ -179,7 +179,7 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
     $content=json_decode($campaign['content_json'],true,16,JSON_THROW_ON_ERROR);
     $recipients=newsletter_recipients($db,$campaign['audience']);
     $fingerprint=hash_hmac('sha256',json_encode([$id,$campaign['revision'],array_column($recipients,'id')]),$config['rate_key']);
-    if($action==='newsletter-preview')reply(200,['html'=>newsletter_html($content,'#test-abmeldung',$config),'count'=>count($recipients),'fingerprint'=>$fingerprint,'revision'=>(int)$campaign['revision']]);
+    if($action==='newsletter-preview')reply(200,['html'=>newsletter_html($content,'#newsletter-vorschau',$config),'count'=>count($recipients),'fingerprint'=>$fingerprint,'revision'=>(int)$campaign['revision']]);
     if(!in_array($action,['newsletter-test','newsletter-send'],true))reply(404,['error'=>'Aktion nicht gefunden.']);
     if(empty($config[$action==='newsletter-test'?'newsletter_test_enabled':'newsletter_send_enabled'])||empty($config['newsletter_footer']))reply(503,['error'=>'Newsletterversand ist noch nicht freigegeben. Absender und Fußzeile müssen zuerst eingerichtet werden.']);
     access_limit($config,'newsletter-admin-send',(string)$user['id']);
@@ -190,7 +190,7 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
         $testLink='';
         $attachment=newsletter_attachment($content,$testLink,$config);
         $db->beginTransaction();
-        try { foreach($recipients as $recipient)queue_mail($db,$config,'newsletter_test',$recipient,'[TEST] '.$content['subject'],$content['text'],'newsletter-test-'.bin2hex(random_bytes(16)),null,null,[],$attachment,newsletter_html($content,$testLink,$config));
+        try { foreach($recipients as $recipient)queue_mail($db,$config,'newsletter_test',$recipient,'[PROBE] '.$content['subject'],$content['text'],'newsletter-test-'.bin2hex(random_bytes(16)),null,null,[],$attachment,newsletter_html($content,$testLink,$config));
         $db->commit(); } catch (\Throwable $e) { $db->rollBack(); throw $e; }
         dispatch_mail($db,$config);reply(200,['ok'=>true,'recipient'=>implode(', ',$recipients)]);
     }
