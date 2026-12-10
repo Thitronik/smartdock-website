@@ -202,12 +202,18 @@ try{
  assert.equal((await publicClient.call('configuration-request',{...configuration,referenceNumber:'NO-ADDRESS',street:''})).status,200);
  const installationClient=client();await installationClient.call('session');await new Promise(resolve=>setTimeout(resolve,2100));
  assert.equal((await admin.call('dealer-update',{id:1,company_name:'Example Company',country_code:'DE',public_email:'installer@example.invalid',street:'Dealer Road',house_number:'3',postal_code:'12345',city:'Test City',latitude:54,longitude:10})).status,200);
+ assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,409,'Moved address clears stale coordinates');
+ const movedInstaller=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
+ assert.equal((await admin.call('dealer-update',{...movedInstaller,latitude:54.1,longitude:10.1})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
  const updatedAddress=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
  assert.equal(updatedAddress.original_address,'Dealer Road 3, 12345 Test City','Display address is generated from individual fields');
  assert.equal((await admin.call('dealer-update',{...updatedAddress,street:'New Road',house_number:'07',postal_code:'01234',city:'New City',original_address:'Stale duplicate address'})).status,200);
  const rereadAddress=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
  assert.equal(rereadAddress.original_address,'New Road 07, 01234 New City');assert.equal(rereadAddress.postal_code,'01234');
+ assert.equal(rereadAddress.latitude,null);assert.equal(rereadAddress.longitude,null);assert.equal(rereadAddress.finder_status,'pending','Address changes require a separate renewed map approval');
+ assert.equal((await admin.call('dealer-update',{...rereadAddress,latitude:54.2,longitude:10.2})).status,200);
+ assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
  const numberSnapshot=(await admin.call('admin')).body;
  const numberDealer=numberSnapshot.dealers.find(d=>d.id===1);
  assert.equal((await admin.call('dealer-update',{...numberDealer,dealer_number:'000123-AB'})).status,200);
