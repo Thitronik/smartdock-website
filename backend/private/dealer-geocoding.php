@@ -7,7 +7,7 @@ function geocode_address(array $dealer): array {
     foreach(['street','house_number','postal_code','city','country_code'] as $key)$a[$key]=trim((string)($dealer[$key]??''));
     $a['country_code']=strtoupper($a['country_code']);return $a;
 }
-function geocode_key(array $address): string {return hash('sha256','spelling-v3:'.json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));}
+function geocode_key(array $address): string {$key=$address;foreach($key as $name=>$value)$key[$name]=$name==='house_number'?geocode_house($value):geocode_normalize($name==='city'?geocode_locality_name($value):$value);return hash('sha256','address-v4:'.json_encode($key,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));}
 function geocode_normalize(string $value): string {
     $value=strtr($value,['ß'=>'ss','ä'=>'a','Ä'=>'A','ö'=>'o','Ö'=>'O','ü'=>'u','Ü'=>'U','č'=>'c','Č'=>'C','ć'=>'c','Ć'=>'C','š'=>'s','Š'=>'S','ž'=>'z','Ž'=>'Z','đ'=>'d','Đ'=>'D','é'=>'e','É'=>'E','è'=>'e','ê'=>'e','á'=>'a','à'=>'a','ñ'=>'n','Ñ'=>'N','í'=>'i','ó'=>'o','ú'=>'u','–'=>'-','—'=>'-']);
     return strtolower(preg_replace('/[^a-zA-Z0-9]/','',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$value)?:$value));
@@ -25,6 +25,31 @@ function geocode_name_matches(string $left,string $right,bool $locality=false): 
         return count($diff)===2&&$diff[1]===$diff[0]+1&&$left[$diff[0]]===$right[$diff[1]]&&$left[$diff[1]]===$right[$diff[0]];}
     return false;
 }
+function geocode_locality_name(string $name): string {return trim(preg_replace('/\A(?:grad|gemeinde|city of|ville de)\s+/iu','',$name));}
+function geocode_same_location(array $a,array $b): bool {return geocode_key($a)===geocode_key($b);}
+function geocode_address_candidate(array $rows,array $address): ?array {
+    $exact=[];$suggestions=[];
+    foreach($rows as $row){
+        $a=$row['address']??null;if(!is_array($a))continue;
+        $road=trim((string)($a['road']??$a['pedestrian']??$a['residential']??''));$house=trim((string)($a['house_number']??''));
+        if(strtoupper($a['country_code']??'')!==$address['country_code']||geocode_normalize($a['postcode']??'')!==geocode_normalize($address['postal_code'])||($house!==''&&geocode_house($house)!==geocode_house($address['house_number']))||!geocode_name_matches($road,$address['street']))continue;
+        $towns=array_filter(array_map(fn($k)=>geocode_locality_name((string)($a[$k]??'')),['city','town','village','municipality','hamlet']));
+        $town='';$exactTown=false;foreach($towns as $name)if(geocode_normalize($name)===geocode_normalize($address['city'])){$town=$name;$exactTown=true;break;}
+        if($town==='')foreach($towns as $name)if(geocode_name_matches($name,$address['city'],true)){$town=$name;break;}
+        if($town==='')continue;
+        $fields=['street'=>$road,'house_number'=>$house!==''?$house:$address['house_number'],'postal_code'=>$a['postcode'],'city'=>$town,'country_code'=>$address['country_code']];
+        foreach(['street'=>200,'house_number'=>50,'postal_code'=>32,'city'=>200,'country_code'=>2] as $k=>$max)if(strlen($fields[$k])>$max||preg_match('/[\x00-\x1F\x7F]/',$fields[$k]))continue 2;
+        $match=['fields'=>$fields,'text'=>dealer_address_text($fields),'house_verified'=>$house!==''];$key=geocode_key($fields);
+        if($exactTown&&geocode_normalize($road)===geocode_normalize($address['street']))$exact[$key]=['status'=>'normalized']+$match;
+        else $suggestions[$key]=['status'=>'suggested']+$match;
+    }
+    $matches=$exact?:$suggestions;return count($matches)===1?array_values($matches)[0]:null;
+}
+function geocode_apply_spelling(array $dealer,array $result): array {
+    $match=$result['address_match']??null;
+    if(is_array($match)&&($match['status']??'')==='normalized'){$dealer=array_replace($dealer,$match['fields']);$dealer['original_address']=dealer_address_text($dealer);}
+    return $dealer;
+}
 function geocode_candidate(array $rows,array $address,bool $tolerant=false): ?array {
     $matches=[];
     foreach($rows as $row){
@@ -41,10 +66,11 @@ function geocode_candidate(array $rows,array $address,bool $tolerant=false): ?ar
     return count($matches)===1?array_values($matches)[0]:null;
 }
 function geocode_rows_result(array $rows,array $address): array {
-    $point=geocode_candidate($rows,$address);if($point)return ['status'=>'found']+$point;
-    $point=geocode_candidate($rows,$address,true);if($point)return ['status'=>'suggested']+$point;
+    $match=geocode_address_candidate($rows,$address);$extra=$match?['address_match'=>$match]:[];
+    $point=geocode_candidate($rows,$address);if($point)return ['status'=>'found']+$point+$extra;
+    $point=geocode_candidate($rows,$address,true);if($point)return ['status'=>'suggested']+$point+$extra;
     $possible=[];foreach($rows as $row){$p=geocode_candidate([$row],$address,true);if($p)$possible[sprintf('%.5f,%.5f',$p['latitude'],$p['longitude'])]=true;}
-    return ['status'=>'review']+(count($possible)>1?['reason'=>'ambiguous']:[]);
+    return ['status'=>'review']+(count($possible)>1?['reason'=>'ambiguous']:[])+$extra;
 }
 function geocode_photon_rows(array $features): array {
     $rows=[];foreach($features as $feature){
@@ -101,7 +127,7 @@ function geocode_lookup(array $config,array $address,?callable $transport=null):
                         ftruncate($lock,0);rewind($lock);fwrite($lock,(string)microtime(true));fflush($lock);
                         $fallbackUrl=$fallback.'?'.http_build_query(['q'=>$address['street'].' '.$address['house_number'].', '.$address['postal_code'].' '.$address['city'],'countrycode'=>$address['country_code'],'limit'=>'5'],'','&',PHP_QUERY_RFC3986);
                         $json=json_decode($transport?$transport($fallbackUrl):geocode_http($fallbackUrl),true,32,JSON_THROW_ON_ERROR);
-                        if(is_array($json['features']??null)&&array_is_list($json['features']))$result=geocode_rows_result(geocode_photon_rows($json['features']),$address);
+                        if(is_array($json['features']??null)&&array_is_list($json['features'])){$fallbackResult=geocode_rows_result(geocode_photon_rows($json['features']),$address);if(in_array($fallbackResult['status'],['found','suggested'],true)||!isset($result['address_match']))$result=$fallbackResult;}
                     }catch(\Throwable){$result['spelling_unavailable']=true;/* Preserve the primary no-match result. */}
                 }
             }
@@ -111,20 +137,28 @@ function geocode_lookup(array $config,array $address,?callable $transport=null):
 }
 function geocode_dealer_preview(\PDO $db,array $config,int $id): array {
     $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$id]);$dealer=$q->fetch();
-    return $dealer?geocode_lookup($config,geocode_address($dealer)):['status'=>'not_applicable'];
+    if(!$dealer)return ['status'=>'not_applicable'];$address=geocode_address($dealer);$result=geocode_lookup($config,$address);
+    if(isset($result['address_match'])){
+        $token=bin2hex(random_bytes(24));$proposals=$_SESSION['dealer_address_proposals']??[];
+        $proposals=array_filter($proposals,fn($p)=>($p['expires']??0)>time());$proposals=array_slice($proposals,-19,null,true);
+        $proposals[$token]=['dealer_id'=>$id,'address'=>$address,'fields'=>$result['address_match']['fields'],'status'=>$result['address_match']['status'],'expires'=>time()+900];$_SESSION['dealer_address_proposals']=$proposals;
+        $result['address_match']['token']=$token;
+    }return $result;
 }
 function geocode_dealer(\PDO $db,array $config,int $id,int $actor,bool $force=false): array {
     $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$id]);$dealer=$q->fetch();
     if(!$dealer)return ['status'=>'not_applicable'];
     if(!$force&&$dealer['latitude']!==null&&$dealer['longitude']!==null)return ['status'=>'existing'];
-    $address=geocode_address($dealer);$result=geocode_lookup($config,$address);if($result['status']!=='found')return $result;
+    $address=geocode_address($dealer);$result=geocode_lookup($config,$address);$spelling=($result['address_match']['status']??'')==='normalized';if($result['status']!=='found'&&!$spelling)return $result;
     $db->beginTransaction();
     try{
         $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' FOR UPDATE");$q->execute([$id]);$fresh=$q->fetch();
         if(!$fresh||geocode_address($fresh)!==$address||$fresh['updated_at']!==$dealer['updated_at']){$db->rollBack();return ['status'=>'changed'];}
         if(!$force&&$fresh['latitude']!==null&&$fresh['longitude']!==null){$db->rollBack();return ['status'=>'existing'];}
+        if($spelling){$v=geocode_apply_spelling($fresh,$result);$q=$db->prepare('UPDATE sd_dealer SET street=?,house_number=?,postal_code=?,city=?,country_code=?,original_address=? WHERE id=?');$q->execute([$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country_code'],$v['original_address'],$id]);audit($db,$actor,'dealer.address_normalized','dealer',$id,[]);}
+        if($result['status']!=='found'){$db->commit();return $result;}
         $moved=$fresh['latitude']===null||$fresh['longitude']===null||abs((float)$fresh['latitude']-$result['latitude'])>0.000001||abs((float)$fresh['longitude']-$result['longitude'])>0.000001;
-        $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$result['latitude'],$result['longitude'],$moved,$id]);
+        $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$result['latitude'],$result['longitude'],(int)$moved,$id]);
         audit($db,$actor,'dealer.geocoded','dealer',$id,['provider'=>'Nominatim','address_hash'=>geocode_key($address)]);$db->commit();return $result;
     }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }

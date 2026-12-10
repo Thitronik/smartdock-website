@@ -29,6 +29,12 @@ function dealer_profile_route(\PDO $db,array $user,string $action,array $data,ar
             $revision=access_field($data,'updated_at',32);
         }
     }catch(\InvalidArgumentException){reply(400,['error'=>'Bitte prüfe deine Profilangaben.']);}
+    if($action==='dealer-company-save'){
+        $known=null;foreach(dealer_profile_memberships($db,(int)$user['id']) as $m)if((int)$m['id']===$id)$known=$m;
+        if(!$known||($known['source_system']??'')==='smartdock-internal')reply(403,['error'=>'Keine Berechtigung für diese Firma.']);
+        if($revision!==$known['updated_at'])reply(409,['error'=>'Die Firmendaten wurden inzwischen geändert. Bitte lade das Profil neu.']);
+        $addressCheck=geocode_lookup($config,geocode_address($v));$v=geocode_apply_spelling($v,$addressCheck);unset($v['original_address']);
+    }
     $db->beginTransaction();
     try{
         $memberships=dealer_profile_memberships($db,(int)$user['id'],true);$company=null;
@@ -41,8 +47,7 @@ function dealer_profile_route(\PDO $db,array $user,string $action,array $data,ar
         }else{
             if(($company['source_system']??'')==='smartdock-internal'){$db->rollBack();reply(403,['error'=>'Dieser Zugang hat keine bearbeitbare Händlerfirma.']);}
             if($revision!==$company['updated_at']){$db->rollBack();reply(409,['error'=>'Die Firmendaten wurden inzwischen geändert. Bitte lade das Profil neu.']);}
-            $old=dealer_address_fields($company);$moved=false;
-            foreach(['street','house_number','postal_code','city','country_code'] as $key)if(trim((string)($old[$key]??''))!==$v[$key])$moved=true;
+            $old=dealer_address_fields($company);$moved=!geocode_same_location(geocode_address($old),geocode_address($v));
             $q=$db->prepare('UPDATE sd_dealer SET company_name=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_phone=?,website=?,original_address=?,latitude=IF(?,NULL,latitude),longitude=IF(?,NULL,longitude),finder_status=IF(? AND finder_status=\'approved\',\'pending\',finder_status) WHERE id=?');
             $q->execute([...array_values($v),dealer_address_text($v),$moved,$moved,$moved,$id]);
             audit($db,(int)$user['id'],'dealer.company_profile_updated','dealer',$id,['fields'=>array_keys($v),'address_changed'=>$moved]);

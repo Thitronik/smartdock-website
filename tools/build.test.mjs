@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210spelling1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210address1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -522,4 +522,13 @@ test('Koordinatenabfrage öffnet einen ungespeicherten Entwurf ohne Dashboard-Ne
  assert.match(action,/form\.elements\.latitude\.value=result\.geocoding\.latitude/);
  assert.match(action,/form\.elements\.longitude\.value=result\.geocoding\.longitude/);
  assert.match(action,/Noch nicht gespeichert/);assert.match(action,/finally\{details\.open=true/);
+});
+
+
+test('Abgeglichene Anschrift hat eine eigene bestätigte Übernahme im offenen Eintrag',async()=>{
+ const files=await createOutput();const ui=files.get('assets/admin-server.js').toString();
+ assert.match(ui,/data-address-apply=/);assert.match(ui,/Geprüfte Anschrift übernehmen/);assert.match(ui,/address_token/);assert.match(ui,/Anschrift prüfen/);
+ const action=ui.slice(ui.indexOf('if(button.dataset.addressApply)'),ui.indexOf('if(button.dataset.geocode)'));
+ assert.doesNotMatch(action,/await load\(/);assert.match(action,/textContent=result\.address\.original_address/);
+ assert.match(files.get('assets/admin-portal.css').toString(),/dealer-table\{min-width:0;table-layout:fixed;width:100%/);
 });
