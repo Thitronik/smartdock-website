@@ -10,7 +10,7 @@ const env={...process.env,SD_BACKEND_TEST_RUN:'1',SD_TEST_STATE:state};
 let server;
 try{
  const initial=JSON.parse(execFileSync(php,['backend/tests/fixture.php'],{env,encoding:'utf8'}));
- server=spawn(php,['-S','127.0.0.1:9473','backend/tests/router.php'],{env,stdio:['ignore','ignore','pipe']});
+ server=spawn(php,['-d','opcache.enable_cli=0','-S','127.0.0.1:9473','backend/tests/router.php'],{env,stdio:['ignore','ignore','pipe']});
  let errors='';server.stderr.on('data',b=>errors+=b);
  const base='http://127.0.0.1:9473/?action=';
  for(let i=0;i<50;i++){try{await fetch(base+'session');break;}catch{if(i===49)throw Error(errors);await new Promise(r=>setTimeout(r,100));}}
@@ -389,7 +389,7 @@ try{
  assert.equal((await admin.call('admin')).body.requests.find(r=>r.id===received.id).dealer_number,'000045-AB');
  const countBeforeApproval=(await admin.call('admin')).body.dealers.length;
  execFileSync(php,['backend/tests/fixture.php','--geocoding-cache'],{env});
- assert.equal((await admin.call('dealer-request-approve',{id:received.id})).status,200);
+ const geocodedApproval=await admin.call('dealer-request-approve',{id:received.id});assert.equal(geocodedApproval.status,200);assert.equal(geocodedApproval.body.geocoding.status,'found',JSON.stringify(geocodedApproval.body));
  execFileSync(php,['backend/tests/fixture.php','--geocoding-off'],{env});
  const approvedSnapshot=(await admin.call('admin')).body;
  const approvedRequest=approvedSnapshot.requests.find(r=>r.id===received.id);
