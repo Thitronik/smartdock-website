@@ -14,6 +14,8 @@ return [
     'rate_key' => '', // at least 32 random bytes, stored as hex
     'dummy_password_hash' => '', // bcrypt/Argon2 hash for uniform login failure
     'geocoding_enabled' => true, // Nominatim: single address per staff action, cached, at most 1 request/second
+    'geocoding_spelling_enabled' => true, // occasional Photon fallback for typos; suggestions require admin confirmation
+    'geocoding_spelling_endpoint' => 'https://photon.komoot.io/api/', // replace/disable independently
     'geocoding_endpoint' => 'https://nominatim.openstreetmap.org/search', // configurable without a software update
     'geocoding_state_directory' => dirname(__DIR__).'/smartdock-geocoding-state', // use SAME private path for live + test
     'staff_allowlist' => [], // exact normalized addresses, never domain wildcard

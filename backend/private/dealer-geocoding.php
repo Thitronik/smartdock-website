@@ -7,23 +7,51 @@ function geocode_address(array $dealer): array {
     foreach(['street','house_number','postal_code','city','country_code'] as $key)$a[$key]=trim((string)($dealer[$key]??''));
     $a['country_code']=strtoupper($a['country_code']);return $a;
 }
-function geocode_key(array $address): string {return hash('sha256',json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));}
+function geocode_key(array $address): string {return hash('sha256','spelling-v3:'.json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));}
 function geocode_normalize(string $value): string {
-    return strtolower(preg_replace('/[^a-zA-Z0-9]/','',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',str_replace(['ß','–','—'],['ss','-','-'],$value))?:$value));
+    $value=strtr($value,['ß'=>'ss','ä'=>'a','Ä'=>'A','ö'=>'o','Ö'=>'O','ü'=>'u','Ü'=>'U','č'=>'c','Č'=>'C','ć'=>'c','Ć'=>'C','š'=>'s','Š'=>'S','ž'=>'z','Ž'=>'Z','đ'=>'d','Đ'=>'D','é'=>'e','É'=>'E','è'=>'e','ê'=>'e','á'=>'a','à'=>'a','ñ'=>'n','Ñ'=>'N','í'=>'i','ó'=>'o','ú'=>'u','–'=>'-','—'=>'-']);
+    return strtolower(preg_replace('/[^a-zA-Z0-9]/','',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$value)?:$value));
 }
-function geocode_candidate(array $rows,array $address): ?array {
+function geocode_house(string $value): string {return strtolower(preg_replace('/\s+/u','',str_replace(['–','—'],['-','-'],trim($value))));}
+function geocode_name_matches(string $left,string $right,bool $locality=false): bool {
+    if($locality){$left=preg_replace('/\A(?:grad|gemeinde|city of|ville de)\s+/iu','',$left);$right=preg_replace('/\A(?:grad|gemeinde|city of|ville de)\s+/iu','',$right);}
+    $left=geocode_normalize($left);$right=geocode_normalize($right);if($left===$right)return $left!=='';
+    // Only long names and very small edits; never guess numeric road designations.
+    preg_match_all('/\d+/',$left,$ln);preg_match_all('/\d+/',$right,$rn);if($ln[0]!==$rn[0])return false;
+    $length=min(strlen($left),strlen($right));$limit=$length>=18?2:($length>=($locality?6:8)?1:0);
+    if($limit===0||abs(strlen($left)-strlen($right))>$limit)return false;
+    if(levenshtein($left,$right)<=$limit)return true;
+    if(strlen($left)===strlen($right)){$diff=[];for($i=0;$i<strlen($left);$i++)if($left[$i]!==$right[$i])$diff[]=$i;
+        return count($diff)===2&&$diff[1]===$diff[0]+1&&$left[$diff[0]]===$right[$diff[1]]&&$left[$diff[1]]===$right[$diff[0]];}
+    return false;
+}
+function geocode_candidate(array $rows,array $address,bool $tolerant=false): ?array {
     $matches=[];
     foreach($rows as $row){
         if(!is_array($row)||!is_array($row['address']??null))continue;$a=$row['address'];
         $road=$a['road']??$a['pedestrian']??$a['residential']??'';
-        if(strtoupper($a['country_code']??'')!==$address['country_code']||geocode_normalize($a['postcode']??'')!==geocode_normalize($address['postal_code'])||geocode_normalize($a['house_number']??'')!==geocode_normalize($address['house_number'])||geocode_normalize($road)!==geocode_normalize($address['street']))continue;
+        if(strtoupper($a['country_code']??'')!==$address['country_code']||geocode_normalize($a['postcode']??'')!==geocode_normalize($address['postal_code'])||geocode_house($a['house_number']??'')!==geocode_house($address['house_number']))continue;
+        if($tolerant?!geocode_name_matches($road,$address['street']):geocode_normalize($road)!==geocode_normalize($address['street']))continue;
         $towns=array_filter(array_map(fn($key)=>$a[$key]??'', ['city','town','village','municipality','hamlet']));
-        if(!in_array(geocode_normalize($address['city']),array_map(__NAMESPACE__.'\\geocode_normalize',$towns),true))continue;
+        if($tolerant?!array_filter($towns,fn($town)=>geocode_name_matches($town,$address['city'],true)):!in_array(geocode_normalize($address['city']),array_map(__NAMESPACE__.'\\geocode_normalize',$towns),true))continue;
         if(!is_numeric($row['lat']??null)||!is_numeric($row['lon']??null))continue;
         $lat=(float)$row['lat'];$lon=(float)$row['lon'];if(!is_finite($lat)||!is_finite($lon)||abs($lat)>90||abs($lon)>180)continue;
-        $matches[sprintf('%.5f,%.5f',$lat,$lon)]=['latitude'=>$lat,'longitude'=>$lon];
+        $matches[sprintf('%.5f,%.5f',$lat,$lon)]=['latitude'=>$lat,'longitude'=>$lon]+($tolerant?['matched_address'=>trim($road.' '.$a['house_number']).', '.$a['postcode'].' '.($a['city']??$a['town']??$a['village']??$a['municipality']??$a['hamlet']??'').', '.strtoupper($a['country_code'])]:[]);
     }
     return count($matches)===1?array_values($matches)[0]:null;
+}
+function geocode_rows_result(array $rows,array $address): array {
+    $point=geocode_candidate($rows,$address);if($point)return ['status'=>'found']+$point;
+    $point=geocode_candidate($rows,$address,true);if($point)return ['status'=>'suggested']+$point;
+    $possible=[];foreach($rows as $row){$p=geocode_candidate([$row],$address,true);if($p)$possible[sprintf('%.5f,%.5f',$p['latitude'],$p['longitude'])]=true;}
+    return ['status'=>'review']+(count($possible)>1?['reason'=>'ambiguous']:[]);
+}
+function geocode_photon_rows(array $features): array {
+    $rows=[];foreach($features as $feature){
+        $p=$feature['properties']??[];$g=$feature['geometry']??[];$c=$g['coordinates']??[];
+        if(($g['type']??'')!=='Point'||count($c)!==2)continue;
+        $rows[]=['lat'=>$c[1],'lon'=>$c[0],'address'=>['road'=>$p['street']??'','house_number'=>$p['housenumber']??'','postcode'=>$p['postcode']??'','city'=>$p['city']??'','town'=>$p['locality']??'','country_code'=>$p['countrycode']??'']];
+    }return $rows;
 }
 function geocode_http(string $url): string {
     $agent='SMARTDOCK-DealerFinder/1.0 (+https://www.smartdock.de; smartdock@thitronik.de)';
@@ -63,9 +91,22 @@ function geocode_lookup(array $config,array $address,?callable $transport=null):
             $raw=$transport?$transport($url):geocode_http($url);
             if(!is_string($raw)||strlen($raw)>262144)throw new \RuntimeException();
             $rows=json_decode($raw,true,32,JSON_THROW_ON_ERROR);if(!is_array($rows)||!array_is_list($rows))throw new \RuntimeException();
-            $point=geocode_candidate($rows,$address);$result=$point?['status'=>'found']+$point:['status'=>'review'];
+            $result=geocode_rows_result($rows,$address);
+            // Occasional fallback only: Photon uses the same OSM data with typo-tolerant search.
+            if($result['status']==='review'&&($result['reason']??'')!=='ambiguous'&&($config['geocoding_spelling_enabled']??true)===true){
+                $fallback=$config['geocoding_spelling_endpoint']??'https://photon.komoot.io/api/';
+                if(is_string($fallback)&&filter_var($fallback,FILTER_VALIDATE_URL)&&parse_url($fallback,PHP_URL_SCHEME)==='https'&&parse_url($fallback,PHP_URL_QUERY)===null&&parse_url($fallback,PHP_URL_USER)===null){
+                    try{
+                        rewind($lock);$sent=(float)stream_get_contents($lock);$wait=1.1-(microtime(true)-$sent);if($wait>0)usleep((int)ceil($wait*1000000));
+                        ftruncate($lock,0);rewind($lock);fwrite($lock,(string)microtime(true));fflush($lock);
+                        $fallbackUrl=$fallback.'?'.http_build_query(['q'=>$address['street'].' '.$address['house_number'].', '.$address['postal_code'].' '.$address['city'],'countrycode'=>$address['country_code'],'limit'=>'5'],'','&',PHP_QUERY_RFC3986);
+                        $json=json_decode($transport?$transport($fallbackUrl):geocode_http($fallbackUrl),true,32,JSON_THROW_ON_ERROR);
+                        if(is_array($json['features']??null)&&array_is_list($json['features']))$result=geocode_rows_result(geocode_photon_rows($json['features']),$address);
+                    }catch(\Throwable){$result['spelling_unavailable']=true;/* Preserve the primary no-match result. */}
+                }
+            }
         }catch(\Throwable $error){$reason=$error instanceof \JsonException?'response_json':(preg_match('/\A(?:transport_\w+|http_\d+|response_size)\z/D',$error->getMessage())?$error->getMessage():'response_invalid');$result=['status'=>'unavailable','reason'=>$reason];}
-        if(@file_put_contents($file,json_encode(['expires'=>time()+($result['status']==='found'?2592000:($result['status']==='review'?86400:60)),'result'=>$result],JSON_THROW_ON_ERROR),LOCK_EX)===false)return ['status'=>'unavailable','reason'=>'storage_write'];@chmod($file,0600);return $result;
+        if(@file_put_contents($file,json_encode(['expires'=>time()+(!empty($result['spelling_unavailable'])?60:($result['status']==='found'?2592000:(in_array($result['status'],['review','suggested'],true)?86400:60))),'result'=>$result],JSON_THROW_ON_ERROR),LOCK_EX)===false)return ['status'=>'unavailable','reason'=>'storage_write'];@chmod($file,0600);return $result;
     }finally{flock($lock,LOCK_UN);fclose($lock);}
 }
 function geocode_dealer_preview(\PDO $db,array $config,int $id): array {
