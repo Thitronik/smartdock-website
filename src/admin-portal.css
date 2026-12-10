@@ -59,3 +59,13 @@
 .sd-admin-portal .coordinate-grid label{min-width:0;font-size:13px}
 .sd-admin-portal .coordinate-grid input{width:100%;min-width:0;box-sizing:border-box}
 @media(max-width:420px){.sd-admin-portal .coordinate-grid{grid-template-columns:1fr}.sd-admin-portal .finder-controls{width:100%;max-width:none}}
+
+/* Keep expanded address review and coordinates inside the mobile viewport. */
+@media(max-width:760px){
+ .sd-admin-portal .dealer-table{min-width:0;table-layout:fixed;width:100%}
+ .sd-admin-portal .dealer-table :is(th,td){overflow-wrap:anywhere;white-space:normal}
+ .sd-admin-portal .dealer-table-row td:first-child{width:auto}
+ .sd-admin-portal .dealer-entry-top,.sd-admin-portal .dealer-actions,.sd-admin-portal .finder-controls{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+ .sd-admin-portal .address-proposal{min-width:0;width:100%;overflow-wrap:anywhere}
+ .sd-admin-portal .address-proposal button{white-space:normal;max-width:100%}
+}

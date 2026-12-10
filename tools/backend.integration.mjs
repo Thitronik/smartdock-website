@@ -437,6 +437,32 @@ try{
  const spellingDraft=(await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding;
  assert.equal(spellingDraft.status,'suggested');assert.match(spellingDraft.matched_address,/Example Street/);
  assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:spellingDraft.latitude,longitude:spellingDraft.longitude})).status,200);
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-cache','--address-match'],{env});
+ assert.equal((await admin.call('finder-decision',{id:newCompany.id,status:'approved'})).status,200);
+ const currentSpelling=(await admin.call('admin')).body.dealers.find(d=>d.id===newCompany.id);
+ const normalizedSave=await admin.call('dealer-update',{...currentSpelling,street:'example street',city:'EXAMPLE CITY'});
+ assert.equal(normalizedSave.status,200);assert.equal(normalizedSave.body.address_match.status,'normalized');
+ const publicSpelling=(await admin.call('finder')).body.dealers.find(d=>d.id===newCompany.id);
+ assert.equal(publicSpelling.original_address,'Example Street 5, 24340 Example City','Canonical spelling is actually stored for the public finder');
+ assert.equal(publicSpelling.latitude,'54.5000000','Spelling-only correction keeps approved coordinates');
+ const addressDraft=(await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding.address_match;
+ assert.ok(addressDraft.token);assert.equal((await guest.call('dealer-address-apply',{id:newCompany.id,token:addressDraft.token})).status,401);
+ assert.equal((await admin.call('dealer-address-apply',{id:1,token:addressDraft.token})).status,409,'Proposal is bound to the firm');
+ const normalizedCoordinates=await admin.call('dealer-coordinates',{id:newCompany.id,latitude:54.5,longitude:9.8,address_token:addressDraft.token});
+ assert.equal(normalizedCoordinates.status,200,JSON.stringify(normalizedCoordinates.body));assert.equal(normalizedCoordinates.body.addressUpdated,true);
+ assert.equal((await admin.call('dealer-address-apply',{id:newCompany.id,token:addressDraft.token})).status,409,'Proposal cannot be reused');
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-cache','--suggested','--address-match','--misspelled'],{env});
+ assert.equal((await admin.call('dealer-update',{...currentSpelling,street:'Example Stret'})).status,200);
+ const proposedAddress=(await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding.address_match;
+ assert.equal(proposedAddress.status,'suggested');
+ assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:54.5,longitude:9.8,address_token:proposedAddress.token})).status,409,'Fuzzy address needs its explicit confirmation action');
+ assert.equal((await admin.call('dealer-address-apply',{id:newCompany.id,token:proposedAddress.token})).status,200);
+ assert.equal((await admin.call('admin')).body.dealers.find(d=>d.id===newCompany.id).street,'Example Street');
+ const staleAddress=(await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding.address_match;
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-off'],{env});
+ assert.equal((await admin.call('dealer-update',{...currentSpelling,street:'New Address Road'})).status,200);
+ assert.equal((await admin.call('dealer-address-apply',{id:newCompany.id,token:staleAddress.token})).status,409,'Changed addresses invalidate prior proposals');
+
 
  execFileSync(php,['backend/tests/fixture.php','--geocoding-off'],{env});
 
