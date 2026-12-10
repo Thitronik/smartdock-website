@@ -170,6 +170,19 @@ try{
  const finderSetup=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
  assert.equal((await admin.call('dealer-update',{...finderSetup,latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);assert.equal((await dealer.call('dealer')).status,200);
+ assert.equal((await guest.call('dealer-coordinates',{id:1,latitude:54,longitude:10})).status,401,'Manual coordinates require staff');
+ assert.equal((await admin.call('dealer-coordinates',{id:1,latitude:91,longitude:10})).status,400);
+ assert.equal((await admin.call('dealer-coordinates',{id:1,latitude:54})).status,400);
+ assert.equal((await admin.call('dealer-coordinates',{id:1,latitude:54.01,longitude:10.01})).status,200);
+ const manualPoint=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
+ assert.equal(manualPoint.finder_status,'pending','Manual point changes revoke map approval');
+ const {latitude:ignoreLat,longitude:ignoreLng,...addressOnly}=manualPoint;
+ assert.equal((await admin.call('dealer-update',addressOnly)).status,200);
+ const preservedPoint=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
+ assert.equal(preservedPoint.latitude,manualPoint.latitude,'Company edit preserves separately managed latitude');
+ assert.equal(preservedPoint.longitude,manualPoint.longitude,'Company edit preserves separately managed longitude');
+ assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
+
  assert.equal((await admin.call('membership-delete',{id:1})).status,409,'Active dealer access cannot be deleted');
  assert.equal((await guest.call('membership-delete',{id:1})).status,401);
  assert.equal((await admin.call('membership-decision',{id:1,status:'suspended'})).status,200);assert.equal((await dealer.call('dealer')).status,403);

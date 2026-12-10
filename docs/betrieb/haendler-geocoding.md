@@ -51,3 +51,16 @@ Module vor den HTML-Einstiegen veröffentlichen. ZIP-Einträge brauchen aktuelle
 Änderungszeiten und Dateirechte 0644; identische Standardzeiten plus gleiche
 Dateilänge können sonst veraltete Browser-ETags erzeugen. WiPro Marine und andere
 getrennte Arbeitspakete beim Delta-Upload erhalten.
+
+## Koordinatenpflege und Fehlerdiagnose
+
+Manuelle Werte werden direkt neben der automatischen Abfrage gespeichert, getrennt
+von der Firmenanschrift. Normales Speichern unveränderter Firmendaten bewahrt die
+Koordinaten. Änderungen eines Kartenpunkts verlangen erneut eine Kartenfreigabe.
+
+HTTPS verwendet bevorzugt PHP-cURL (auch bei deaktiviertem `allow_url_fopen`).
+Ohne cURL wird der geprüfte HTTPS-Stream verwendet. Redirects sind ausgeschaltet,
+Zertifikatsprüfung bleibt aktiv, Antwortgröße maximal 256 KiB. Diagnosecodes im
+Admin unterscheiden Speicherrechte (`storage_directory`, `storage_lock`,
+`storage_write`), Transport (`transport_*`), HTTP-Status (`http_*`) und ungültige
+Antworten (`response_*`). Sie enthalten weder Anschrift noch private Serverpfade.
