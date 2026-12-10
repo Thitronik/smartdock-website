@@ -14,6 +14,7 @@ $dir=sys_get_temp_dir().'/sd-geocode-'.bin2hex(random_bytes(6));mkdir($dir,0700)
 try{
  $config=['geocoding_state_directory'=>$dir,'geocoding_enabled'=>true];$calls=0;
  $transport=function($url)use(&$calls,$row){$calls++;parse_str(parse_url($url,PHP_URL_QUERY),$query);geo_check($query['street']==='5 Example Street'&&!isset($query['email'])&&!isset($query['name']),'Provider receives only structured address');return json_encode([$row]);};
+ geo_check(Smartdock\geocode_lookup(array_replace($config,['geocoding_state_directory'=>__FILE__.'/cannot-create']),$a,$transport)['reason']==='storage_directory','Storage failure is distinct from provider outage');
  geo_check(Smartdock\geocode_lookup($config,array_replace($a,['city'=>'']),$transport)['status']==='incomplete','Incomplete address sends no request');
  geo_check(Smartdock\geocode_lookup(array_replace($config,['geocoding_enabled'=>false]),$a,$transport)['status']==='disabled','Provider can be disabled without software update');
  geo_check(Smartdock\geocode_lookup(array_replace($config,['geocoding_endpoint'=>'http://example.invalid']),$a,$transport)['status']==='unavailable','Only HTTPS provider URLs accepted');
@@ -23,5 +24,7 @@ try{
  $lock=fopen($dir.'/provider.lock','c+');flock($lock,LOCK_EX);geo_check(Smartdock\geocode_lookup($config,$a,$transport)['status']==='busy','Concurrent request cannot bypass shared lock');flock($lock,LOCK_UN);fclose($lock);
  file_put_contents($dir.'/provider.lock','0');
  geo_check(Smartdock\geocode_lookup($config,array_replace($a,['house_number'=>'6']),fn()=>'{broken')['status']==='unavailable','Malformed provider output is recoverable');
+ file_put_contents($dir.'/provider.lock','0');
+ geo_check(Smartdock\geocode_lookup($config,array_replace($a,['house_number'=>'7']),fn()=>throw new RuntimeException('http_403'))['reason']==='http_403','Provider rejection remains diagnosable without address disclosure');
 }finally{foreach(glob($dir.'/*') as $file)unlink($file);rmdir($dir);}
 echo "Geocoding checks passed.\n";
