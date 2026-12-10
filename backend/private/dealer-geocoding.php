@@ -7,7 +7,7 @@ function geocode_address(array $dealer): array {
     foreach(['street','house_number','postal_code','city','country_code'] as $key)$a[$key]=trim((string)($dealer[$key]??''));
     $a['country_code']=strtoupper($a['country_code']);return $a;
 }
-function geocode_key(array $address): string {return hash('sha256','spelling-v2:'.json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));}
+function geocode_key(array $address): string {return hash('sha256','spelling-v3:'.json_encode($address,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));}
 function geocode_normalize(string $value): string {
     $value=strtr($value,['ß'=>'ss','ä'=>'a','Ä'=>'A','ö'=>'o','Ö'=>'O','ü'=>'u','Ü'=>'U','č'=>'c','Č'=>'C','ć'=>'c','Ć'=>'C','š'=>'s','Š'=>'S','ž'=>'z','Ž'=>'Z','đ'=>'d','Đ'=>'D','é'=>'e','É'=>'E','è'=>'e','ê'=>'e','á'=>'a','à'=>'a','ñ'=>'n','Ñ'=>'N','í'=>'i','ó'=>'o','ú'=>'u','–'=>'-','—'=>'-']);
     return strtolower(preg_replace('/[^a-zA-Z0-9]/','',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$value)?:$value));
@@ -106,7 +106,7 @@ function geocode_lookup(array $config,array $address,?callable $transport=null):
                 }
             }
         }catch(\Throwable $error){$reason=$error instanceof \JsonException?'response_json':(preg_match('/\A(?:transport_\w+|http_\d+|response_size)\z/D',$error->getMessage())?$error->getMessage():'response_invalid');$result=['status'=>'unavailable','reason'=>$reason];}
-        if(@file_put_contents($file,json_encode(['expires'=>time()+($result['status']==='found'?2592000:(in_array($result['status'],['review','suggested'],true)?86400:60)),'result'=>$result],JSON_THROW_ON_ERROR),LOCK_EX)===false)return ['status'=>'unavailable','reason'=>'storage_write'];@chmod($file,0600);return $result;
+        if(@file_put_contents($file,json_encode(['expires'=>time()+(!empty($result['spelling_unavailable'])?60:($result['status']==='found'?2592000:(in_array($result['status'],['review','suggested'],true)?86400:60))),'result'=>$result],JSON_THROW_ON_ERROR),LOCK_EX)===false)return ['status'=>'unavailable','reason'=>'storage_write'];@chmod($file,0600);return $result;
     }finally{flock($lock,LOCK_UN);fclose($lock);}
 }
 function geocode_dealer_preview(\PDO $db,array $config,int $id): array {

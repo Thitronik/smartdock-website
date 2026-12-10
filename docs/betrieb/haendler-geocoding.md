@@ -99,7 +99,7 @@ Keine Namens-/Kontakt-/Login-Daten, kein Autocomplete, kein Massenimport.
 `geocoding_spelling_enabled=false` schaltet den zusätzlichen Dienst ab;
 `geocoding_spelling_endpoint` erlaubt einen eigenen HTTPS-Endpoint.
 Beide Abfragen bleiben unter der gemeinsamen Sperre mit mindestens 1,1 s Abstand.
-Cacheversion 2 vermeidet alte negative Treffer nach dieser Suchänderung.
+Cacheversion 3 vermeidet alte negative Treffer nach dieser Suchänderung.
 
 Ein Treffer mit abweichender Schreibweise hat den Status `suggested`. Er wird
 im offenen Adminformular samt gefundener Anschrift als Vorschlag angezeigt und
@@ -113,3 +113,8 @@ nicht innerhalb von zehn Sekunden. Das ist kein Verfügbarkeitsnachweis für
 Hetzner; der zusätzliche Dienst bleibt optional, hat sechs Sekunden Timeout und
 seine Störung wird im offenen Adminformular gemeldet. Nominatim und manuelle
 Eingabe bleiben nutzbar. Es wird keine bezahlte API und kein neues Konto angelegt.
+
+Auch die echte Live-Admin-Abfrage am 10.12.2026 meldete den Zusatzdienst als
+nicht erreichbar. Die primäre Suche und vorhandene manuelle Werte bleiben
+erhalten. Solche kombinierten Fehlschläge werden nur 60 Sekunden gecacht,
+damit nach einer kurzen Störung erneut abgefragt werden kann.
