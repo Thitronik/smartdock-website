@@ -68,6 +68,10 @@ function geocode_lookup(array $config,array $address,?callable $transport=null):
         if(@file_put_contents($file,json_encode(['expires'=>time()+($result['status']==='found'?2592000:($result['status']==='review'?86400:60)),'result'=>$result],JSON_THROW_ON_ERROR),LOCK_EX)===false)return ['status'=>'unavailable','reason'=>'storage_write'];@chmod($file,0600);return $result;
     }finally{flock($lock,LOCK_UN);fclose($lock);}
 }
+function geocode_dealer_preview(\PDO $db,array $config,int $id): array {
+    $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$id]);$dealer=$q->fetch();
+    return $dealer?geocode_lookup($config,geocode_address($dealer)):['status'=>'not_applicable'];
+}
 function geocode_dealer(\PDO $db,array $config,int $id,int $actor,bool $force=false): array {
     $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' AND (source_system IS NULL OR source_system<>'smartdock-internal')");$q->execute([$id]);$dealer=$q->fetch();
     if(!$dealer)return ['status'=>'not_applicable'];

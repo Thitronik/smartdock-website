@@ -415,6 +415,21 @@ try{
  for(const field of ['street','house_number','postal_code','city'])assert.equal(newCompany[field],application[field]);
  assert.equal(newCompany.latitude,'54.5000000');assert.equal(newCompany.longitude,'9.8000000');
  assert.equal(newCompany.finder_status,'unlisted','Automatic geocoding never publishes a map entry');
+ // The explicit lookup is a draft: even a found point cannot change saved coordinates or map approval.
+ assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:54.6,longitude:9.9})).status,200);
+ assert.equal((await admin.call('finder-decision',{id:newCompany.id,status:'approved'})).status,200);
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-cache'],{env});
+ const coordinateDraft=await admin.call('dealer-geocode',{id:newCompany.id});
+ assert.equal(coordinateDraft.status,200);assert.equal(coordinateDraft.body.geocoding.status,'found');
+ assert.equal(coordinateDraft.body.geocoding.latitude,54.5);assert.equal(coordinateDraft.body.geocoding.longitude,9.8);
+ const beforeSave=(await admin.call('admin')).body.dealers.find(d=>d.id===newCompany.id);
+ assert.equal(beforeSave.latitude,'54.6000000');assert.equal(beforeSave.longitude,'9.9000000');
+ assert.equal(beforeSave.finder_status,'approved','Preview keeps saved map approval intact');
+ assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:coordinateDraft.body.geocoding.latitude,longitude:coordinateDraft.body.geocoding.longitude})).status,200);
+ const afterSave=(await admin.call('admin')).body.dealers.find(d=>d.id===newCompany.id);
+ assert.equal(afterSave.latitude,'54.5000000');assert.equal(afterSave.longitude,'9.8000000');assert.equal(afterSave.finder_status,'pending');
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-off'],{env});
+
  assert.equal((await applicant.call('dealer-geocode',{id:newCompany.id})).status,401,'Unapproved applicant cannot request geocoding');
  assert.equal((await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding.status,'disabled','Provider outage/disable remains a recoverable admin result');
  assert.equal(approvedSnapshot.dealers.length,countBeforeApproval+1,'Exactly one company created on approval');

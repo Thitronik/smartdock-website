@@ -70,3 +70,12 @@ ausgeschaltet. Der frühere reine Stream-Aufruf scheiterte daher lokal. Die
 cURL-Abfrage wurde anschließend über den angemeldeten Live-Admin erfolgreich
 ausgeführt. Ein Straßenmittelpunkt ohne Hausnummer bleibt bewusst ein
 Prüffall und wird nicht automatisch als genauer Firmenstandort gespeichert.
+
+## Explizite Abfrage als Entwurf
+
+Der Button „Koordinaten ermitteln“ öffnet die manuelle Koordinatenpflege und
+füllt eindeutig gefundene Werte lediglich als Entwurf ein. Der Händlereintrag
+und die Eingabe bleiben während und nach der Abfrage offen, auch bei Fehlern.
+Die Abfrage verändert weder gespeicherte Koordinaten noch die Kartenfreigabe.
+Erst „Koordinaten speichern“ übernimmt die Werte über den eigenen Admin-Endpunkt.
+Automatische Ermittlungen bei einer Firmenanlage bleiben davon unberührt.

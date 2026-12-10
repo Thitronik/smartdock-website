@@ -323,7 +323,7 @@ function run(array $config): never {
     if($action==='dealer-geocode') {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id)reply(400,['error'=>'Firma fehlt.']);
-        $result=geocode_dealer($db,$config,$id,(int)$user['id'],true);reply(200,['ok'=>true,'geocoding'=>$result]);
+        $result=geocode_dealer_preview($db,$config,$id);reply(200,['ok'=>true,'geocoding'=>$result]);
     }
     if ($action === 'finder-decision') {
         require_staff($user,['admin','approver']);
