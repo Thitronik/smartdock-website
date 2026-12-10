@@ -428,6 +428,16 @@ try{
  assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:coordinateDraft.body.geocoding.latitude,longitude:coordinateDraft.body.geocoding.longitude})).status,200);
  const afterSave=(await admin.call('admin')).body.dealers.find(d=>d.id===newCompany.id);
  assert.equal(afterSave.latitude,'54.5000000');assert.equal(afterSave.longitude,'9.8000000');assert.equal(afterSave.finder_status,'pending');
+ execFileSync(php,['backend/tests/fixture.php','--geocoding-cache','--suggested'],{env});
+ const approximateAuto=await admin.call('dealer-update',{...newCompany,latitude:'',longitude:''});
+ assert.equal(approximateAuto.body.geocoding.status,'suggested');
+ const unsavedSuggestion=(await admin.call('admin')).body.dealers.find(d=>d.id===newCompany.id);
+ assert.equal(unsavedSuggestion.latitude,null,'Automatic company save must not adopt a spelling suggestion');
+ assert.equal(unsavedSuggestion.longitude,null);
+ const spellingDraft=(await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding;
+ assert.equal(spellingDraft.status,'suggested');assert.match(spellingDraft.matched_address,/Example Street/);
+ assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:spellingDraft.latitude,longitude:spellingDraft.longitude})).status,200);
+
  execFileSync(php,['backend/tests/fixture.php','--geocoding-off'],{env});
 
  assert.equal((await applicant.call('dealer-geocode',{id:newCompany.id})).status,401,'Unapproved applicant cannot request geocoding');
