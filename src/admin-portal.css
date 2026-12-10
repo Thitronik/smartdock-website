@@ -51,3 +51,11 @@
 .sd-admin-portal .finder-approval-needed:not(:disabled):hover{background:#bceb02;color:#191c20}
 .sd-admin-portal .finder-approval-needed:disabled{opacity:.6;cursor:not-allowed}
 .sd-admin-portal .finder-controls small{font-size:.85rem;line-height:1.5;text-align:center}
+
+/* Coordinates belong to the finder controls, beside the automatic lookup. */
+.sd-admin-portal .finder-controls .coordinate-manual{width:100%;box-sizing:border-box;margin:6px 0;padding:12px}
+.sd-admin-portal .coordinate-edit{margin:16px 0 0;width:100%;max-width:none}
+.sd-admin-portal .coordinate-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sd-admin-portal .coordinate-grid label{min-width:0;font-size:13px}
+.sd-admin-portal .coordinate-grid input{width:100%;min-width:0;box-sizing:border-box}
+@media(max-width:420px){.sd-admin-portal .coordinate-grid{grid-template-columns:1fr}.sd-admin-portal .finder-controls{width:100%;max-width:none}}

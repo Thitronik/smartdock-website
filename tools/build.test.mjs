@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210live2'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210coordinates1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -503,4 +503,13 @@ test('Produktive HTML-Einstiege enthalten keine Testumgebungs-Hinweise',async()=
  for(const [name,bytes] of files)if(name.endsWith('.html'))assert.doesNotMatch(bytes.toString(),/TESTVORSCHAU|TESTUMGEBUNG|Testdatenbank|Testseite/,name);
  const admin=files.get('assets/admin-server.js').toString();assert.doesNotMatch(admin,/Änderung in der Testdatenbank gespeichert/);
  assert.match(files.get('assets/newsletter-admin.js').toString(),/Probenewsletter an alle aktiven Admins/);
+});
+
+
+test('Manuelle Koordinaten stehen bei der Abfrage statt im Firmeneditor',async()=>{
+ const files=await createOutput();const ui=files.get('assets/admin-server.js').toString();
+ assert.match(ui,/coordinate-manual/);assert.match(ui,/Koordinaten manuell eingeben/);assert.match(ui,/api\('dealer-coordinates'/);
+ const editor=ui.slice(ui.indexOf('function companyEditor'),ui.indexOf('function companyEditor')+2200);
+ assert.doesNotMatch(editor,/latitude:|longitude:/);
+ assert.match(files.get('assets/admin-portal.css').toString(),/coordinate-grid\{grid-template-columns:1fr/);
 });

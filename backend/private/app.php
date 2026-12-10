@@ -206,6 +206,7 @@ function run(array $config): never {
         $db->beginTransaction();
         try {
             $q=$db->prepare('SELECT * FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$existing=$q->fetch();if(!$existing){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            if(!array_key_exists('latitude',$data)&&!array_key_exists('longitude',$data)){$lat=$existing['latitude'];$lng=$existing['longitude'];}
             if($v['original_address']==='')$v['original_address']=$existing['original_address'];
             if(!array_key_exists('dealer_number',$data))$v['dealer_number']=$existing['dealer_number'];
             $oldAddress=geocode_address($existing);$moved=geocode_address($v)!==$oldAddress;
@@ -304,6 +305,21 @@ function run(array $config): never {
         reply(200,['ok'=>true]);
     }
     if($action==='mail-retry') {require_staff($user,['admin']);dispatch_mail($db,$config);reply(200,['ok'=>true]);}
+    if($action==='dealer-coordinates') {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        $lat=$data['latitude']??'';$lng=$data['longitude']??'';
+        if(!$id||!is_numeric($lat)||!is_numeric($lng)||!is_finite((float)$lat)||!is_finite((float)$lng)||abs((float)$lat)>90||abs((float)$lng)>180)reply(400,['error'=>'Bitte gültigen Breitengrad (−90 bis 90) und Längengrad (−180 bis 180) eingeben.']);
+        $db->beginTransaction();
+        try{
+            $q=$db->prepare("SELECT * FROM sd_dealer WHERE id=? AND status='active' FOR UPDATE");$q->execute([$id]);$old=$q->fetch();
+            if(!$old||$old['source_system']==='smartdock-internal'){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            $changed=$old['latitude']===null||$old['longitude']===null||abs((float)$old['latitude']-(float)$lat)>0.000001||abs((float)$old['longitude']-(float)$lng)>0.000001;
+            $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$lat,$lng,$changed,$id]);
+            audit($db,(int)$user['id'],'dealer.coordinates','dealer',$id,[]);$db->commit();
+        }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+        reply(200,['ok'=>true]);
+    }
     if($action==='dealer-geocode') {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id)reply(400,['error'=>'Firma fehlt.']);
