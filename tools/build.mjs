@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const PAGES_BASE = '/smartdock-website';
+const RELEASE = '20261210live2';
 const TEXT = /\.(html|js|css|json)$/;
 
 export function validateBase(base) {
@@ -141,7 +142,7 @@ export async function createOutput(base = '', {production=false} = {}) {
   // Keep the emitted page → app → portal → server-module chain on one release URL.
   // Updating only the server module leaves browsers free to reuse its old import URL.
   for (const [name,bytes] of files) {
-    if (/\.(html|js)$/.test(name)) files.set(name,Buffer.from(bytes.toString('utf8').replaceAll('?v=20261201request1','?v=20261210finder1')));
+    if (/\.(html|js)$/.test(name)) files.set(name,Buffer.from(bytes.toString('utf8').replaceAll('?v=20261201request1','?v='+RELEASE)));
   }
   if(production){
     if(base)throw new Error('Produktivbau benötigt die Root-Domain.');
@@ -150,12 +151,22 @@ export async function createOutput(base = '', {production=false} = {}) {
       let html=bytes.toString('utf8').replace(/<aside id="preview-note"[\s\S]*?<\/aside>/g,'').replace('body{padding-bottom:48px}','body{padding-bottom:0}');
       if(retiredShopRoute('/'+name.replace(/index\.html$/, '')))html=html.replace('<meta name="robots" content="noindex,nofollow">','<meta name="robots" content="noindex,follow">');
       else if(!name.startsWith('admin/')&&!name.includes('haendlerbereich/'))html=html.replace('<meta name="robots" content="noindex,nofollow">','<meta name="robots" content="index,follow">');
-      html=html.replace('SMARTDOCK · Verwaltungsvorschau','SMARTDOCK · Administration');
+      html=html.replace('SMARTDOCK · Verwaltungsvorschau','SMARTDOCK · Administration').replace('SMARTDOCK · Vorschau','SMARTDOCK');
       files.set(name,Buffer.from(html));
     }
     add('robots.txt','User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nDisallow: /haendlerbereich/\nSitemap: https://www.smartdock.de/sitemap.xml\n');
     add('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+routes.filter(r=>!r.path.includes('haendlerbereich')&&!retiredShopRoute(r.path)).map(r=>'<url><loc>https://www.smartdock.de'+r.path+'</loc></url>').join('')+'</urlset>');
   }
+  // Intentionally absent from routes/navigation/sitemap; retain noindex in production.
+  // Reuse the existing interactive header/footer and router in a page-specific bundle.
+  // The main site bundle stays untouched; only this entry knows the hidden route.
+  const wiproRouteAnchor='r.jsx(Ye,{path:"/admin",element:r.jsx(sdAdminPage,{})})';
+  const siteApp=files.get('assets/index-RRVGC1mK.js').toString('utf8');
+  if(siteApp.split(wiproRouteAnchor).length!==2)throw new Error('WiPro: Router-Einstieg nicht eindeutig.');
+  const wiproRoute='r.jsx(Ye,{path:"/wipro-marine",element:r.jsx("section",{style:{minHeight:"65vh",display:"grid",placeItems:"center",padding:"160px 24px 80px",textAlign:"center"},children:r.jsx("h1",{style:{color:"#bceb02",fontSize:"clamp(2rem,7vw,5rem)",margin:0},children:"Coming soon"})})})';
+  add('assets/wipro-marine-app.js',siteApp.replace(wiproRouteAnchor,wiproRoute+','+wiproRouteAnchor));
+  const wiproMarine=(await readFile(path.join(ROOT,'src/wipro-marine.html'),'utf8')).replaceAll('?v=20261201request1','?v='+RELEASE);
+  add('wipro-marine/index.html',production?wiproMarine:wiproMarine.replace('</body>','<aside id="preview-note" style="position:fixed;bottom:0;left:0;right:0;font:12px system-ui;padding:8px;background:#15251d;color:white">TESTVORSCHAU</aside></body>'));
   if (base) {
     for (const [name, bytes] of files) if (TEXT.test(name)) files.set(name, Buffer.from(adaptForBase(bytes.toString('utf8'), name, base)));
     add('.nojekyll', '');

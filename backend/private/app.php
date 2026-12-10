@@ -210,7 +210,8 @@ function run(array $config): never {
             if(!array_key_exists('dealer_number',$data))$v['dealer_number']=$existing['dealer_number'];
             $oldAddress=geocode_address($existing);$moved=geocode_address($v)!==$oldAddress;
             if($moved&&$lat!==null&&$lng!==null&&(float)$lat===(float)$existing['latitude']&&(float)$lng===(float)$existing['longitude']){$lat=null;$lng=null;}
-            if($moved){$q=$db->prepare("UPDATE sd_dealer SET finder_status=IF(finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$id]);}
+            $coordinatesChanged=($lat===null)!==($existing['latitude']===null)||($lng===null)!==($existing['longitude']===null)||($lat!==null&&abs((float)$lat-(float)$existing['latitude'])>0.000001)||($lng!==null&&abs((float)$lng-(float)$existing['longitude'])>0.000001);
+            if($moved||$coordinatesChanged){$q=$db->prepare("UPDATE sd_dealer SET finder_status=IF(finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$id]);}
             $q=$db->prepare('UPDATE sd_dealer SET company_name=?,dealer_number=?,original_address=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_email=?,public_phone=?,website=?,latitude=?,longitude=? WHERE id=?');
             $q->execute([...array_values($v),$lat,$lng,$id]);audit($db,(int)$user['id'],'dealer.updated','dealer',$id,['fields'=>array_keys($v)]);$db->commit();
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}

@@ -319,7 +319,7 @@ try{
  assert.equal((await dealer.call('newsletter-test',{id:campaign.body.id})).status,403);
  assert.equal((await admin.call('newsletter-test',{id:campaign.body.id})).status,200);
  const testNewsletters=(await mails()).filter(m=>m.type==='newsletter_test');assert.deepEqual(testNewsletters.map(m=>m.to).sort(),['marketing@thitronik.de',staffInput.email].sort());
- for(const mail of testNewsletters){assert.equal(mail.attachments.length,1);assert.equal(Buffer.from(mail.attachments[0].base64,'base64').subarray(0,5).toString(),'%PDF-');assert.match(mail.html,/Testnewsletter – kein Abonnement/);assert.doesNotMatch(mail.html,/haendlerbereich/);}
+ for(const mail of testNewsletters){assert.equal(mail.attachments.length,1);assert.equal(Buffer.from(mail.attachments[0].base64,'base64').subarray(0,5).toString(),'%PDF-');assert.match(mail.html,/Probenewsletter – kein Abonnement/);assert.doesNotMatch(mail.html,/haendlerbereich/);}
  // Invitations from normal admins also support full email/MFA activation.
  const nestedMail=(await mails()).filter(m=>m.type==='staff_activation'&&m.to==='ci.other@thitronik.de').at(-1);
  const nested=client();await nested.page('staff-invitation&token='+nestedMail.body.match(/token=([a-f0-9]{64})/)[1]);const nestedForm=await nested.page('staff-invitation');assert.equal(nestedForm.status,200);
