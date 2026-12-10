@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210coordinates1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261210coordinates2'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -512,4 +512,14 @@ test('Manuelle Koordinaten stehen bei der Abfrage statt im Firmeneditor',async()
  const editor=ui.slice(ui.indexOf('function companyEditor'),ui.indexOf('function companyEditor')+2200);
  assert.doesNotMatch(editor,/latitude:|longitude:/);
  assert.match(files.get('assets/admin-portal.css').toString(),/coordinate-grid\{grid-template-columns:1fr/);
+});
+
+
+test('Koordinatenabfrage öffnet einen ungespeicherten Entwurf ohne Dashboard-Neuladen',async()=>{
+ const files=await createOutput();const ui=files.get('assets/admin-server.js').toString();
+ const action=ui.slice(ui.indexOf('if(button.dataset.geocode)'),ui.indexOf('if(button.dataset.dealerDelete'));
+ assert.doesNotMatch(action,/await load\(/);assert.match(action,/details\.open=true/);
+ assert.match(action,/form\.elements\.latitude\.value=result\.geocoding\.latitude/);
+ assert.match(action,/form\.elements\.longitude\.value=result\.geocoding\.longitude/);
+ assert.match(action,/Noch nicht gespeichert/);assert.match(action,/finally\{details\.open=true/);
 });
