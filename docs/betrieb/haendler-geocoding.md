@@ -79,3 +79,42 @@ und die Eingabe bleiben während und nach der Abfrage offen, auch bei Fehlern.
 Die Abfrage verändert weder gespeicherte Koordinaten noch die Kartenfreigabe.
 Erst „Koordinaten speichern“ übernimmt die Werte über den eigenen Admin-Endpunkt.
 Automatische Ermittlungen bei einer Firmenanlage bleiben davon unberührt.
+
+## Schreibweisen und kleine Tippfehler
+
+Groß-/Kleinschreibung, Akzente und kroatische Zeichen werden für den Vergleich
+vereinheitlicht. Ein zusätzliches/fehlendes Zeichen oder Buchstabendreher ist
+nur bei längeren Straßen-/Ortsnamen zugelassen; zwei Änderungen erst ab
+18 Zeichen. Zahlen in Straßennamen, Hausnummer, PLZ und Land werden nicht
+unscharf geraten. Mehrere verschiedene passende Kartenpunkte bleiben ein
+Prüffall. Erkannte Ortsvorsätze wie „Grad“ werden beim Vorschlag berücksichtigt.
+
+Wenn Nominatim keinen passenden eindeutigen Punkt liefert, erfolgt höchstens
+eine zusätzliche, fehlertolerante Suche bei Photon auf OSM-Basis. Öffentlicher
+Endpoint: https://photon.komoot.io/api/ ; Betreiber/Regeln:
+https://github.com/komoot/photon (nur sehr gelegentliche Abfragen, keine
+Verfügbarkeitsgarantie). API: https://github.com/komoot/photon/blob/master/docs/api-v1.md .
+Übermittelt werden ausschließlich dieselben öffentlichen Firmenadressdaten.
+Keine Namens-/Kontakt-/Login-Daten, kein Autocomplete, kein Massenimport.
+`geocoding_spelling_enabled=false` schaltet den zusätzlichen Dienst ab;
+`geocoding_spelling_endpoint` erlaubt einen eigenen HTTPS-Endpoint.
+Beide Abfragen bleiben unter der gemeinsamen Sperre mit mindestens 1,1 s Abstand.
+Cacheversion 3 vermeidet alte negative Treffer nach dieser Suchänderung.
+
+Ein Treffer mit abweichender Schreibweise hat den Status `suggested`. Er wird
+im offenen Adminformular samt gefundener Anschrift als Vorschlag angezeigt und
+erst durch „Koordinaten speichern“ übernommen. Automatische Firmenanlage
+speichert solche Vorschläge nicht. Firmennamen und eingegebene Anschriften
+werden nicht still überschrieben. Fehlende Hausnummern in OSM werden durch
+die tolerante Suche nicht zu vermeintlich genauen Standorten.
+
+Bei der lokalen externen Stichprobe am 10.12.2026 antwortete der Photon-Demoserver
+nicht innerhalb von zehn Sekunden. Das ist kein Verfügbarkeitsnachweis für
+Hetzner; der zusätzliche Dienst bleibt optional, hat sechs Sekunden Timeout und
+seine Störung wird im offenen Adminformular gemeldet. Nominatim und manuelle
+Eingabe bleiben nutzbar. Es wird keine bezahlte API und kein neues Konto angelegt.
+
+Auch die echte Live-Admin-Abfrage am 10.12.2026 meldete den Zusatzdienst als
+nicht erreichbar. Die primäre Suche und vorhandene manuelle Werte bleiben
+erhalten. Solche kombinierten Fehlschläge werden nur 60 Sekunden gecacht,
+damit nach einer kurzen Störung erneut abgefragt werden kann.
