@@ -336,7 +336,7 @@ function run(array $config): never {
                 audit($db,(int)$user['id'],'dealer.address_normalized','dealer',$id,[]);$addressUpdated=true;
             }
             $changed=$old['latitude']===null||$old['longitude']===null||abs((float)$old['latitude']-(float)$lat)>0.000001||abs((float)$old['longitude']-(float)$lng)>0.000001;
-            $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$lat,$lng,$changed,$id]);
+            $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$lat,$lng,(int)$changed,$id]);
             audit($db,(int)$user['id'],'dealer.coordinates','dealer',$id,[]);$db->commit();if($addressUpdated)unset($_SESSION['dealer_address_proposals'][$addressToken]);
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
         reply(200,['ok'=>true,'addressUpdated'=>$addressUpdated]);

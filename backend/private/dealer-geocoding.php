@@ -158,7 +158,7 @@ function geocode_dealer(\PDO $db,array $config,int $id,int $actor,bool $force=fa
         if($spelling){$v=geocode_apply_spelling($fresh,$result);$q=$db->prepare('UPDATE sd_dealer SET street=?,house_number=?,postal_code=?,city=?,country_code=?,original_address=? WHERE id=?');$q->execute([$v['street'],$v['house_number'],$v['postal_code'],$v['city'],$v['country_code'],$v['original_address'],$id]);audit($db,$actor,'dealer.address_normalized','dealer',$id,[]);}
         if($result['status']!=='found'){$db->commit();return $result;}
         $moved=$fresh['latitude']===null||$fresh['longitude']===null||abs((float)$fresh['latitude']-$result['latitude'])>0.000001||abs((float)$fresh['longitude']-$result['longitude'])>0.000001;
-        $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$result['latitude'],$result['longitude'],$moved,$id]);
+        $q=$db->prepare("UPDATE sd_dealer SET latitude=?,longitude=?,finder_status=IF(? AND finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$result['latitude'],$result['longitude'],(int)$moved,$id]);
         audit($db,$actor,'dealer.geocoded','dealer',$id,['provider'=>'Nominatim','address_hash'=>geocode_key($address)]);$db->commit();return $result;
     }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }

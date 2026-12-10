@@ -448,7 +448,8 @@ try{
  const addressDraft=(await admin.call('dealer-geocode',{id:newCompany.id})).body.geocoding.address_match;
  assert.ok(addressDraft.token);assert.equal((await guest.call('dealer-address-apply',{id:newCompany.id,token:addressDraft.token})).status,401);
  assert.equal((await admin.call('dealer-address-apply',{id:1,token:addressDraft.token})).status,409,'Proposal is bound to the firm');
- assert.equal((await admin.call('dealer-coordinates',{id:newCompany.id,latitude:54.5,longitude:9.8,address_token:addressDraft.token})).body.addressUpdated,true);
+ const normalizedCoordinates=await admin.call('dealer-coordinates',{id:newCompany.id,latitude:54.5,longitude:9.8,address_token:addressDraft.token});
+ assert.equal(normalizedCoordinates.status,200,JSON.stringify(normalizedCoordinates.body));assert.equal(normalizedCoordinates.body.addressUpdated,true);
  assert.equal((await admin.call('dealer-address-apply',{id:newCompany.id,token:addressDraft.token})).status,409,'Proposal cannot be reused');
  execFileSync(php,['backend/tests/fixture.php','--geocoding-cache','--suggested','--address-match','--misspelled'],{env});
  assert.equal((await admin.call('dealer-update',{...currentSpelling,street:'Example Stret'})).status,200);
