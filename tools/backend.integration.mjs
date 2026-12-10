@@ -95,6 +95,12 @@ try{
  assert.equal((await admin.page('dealer-download&file=logos')).status,403,'Admin-Sitzung ersetzt keinen Händlerzugang');
  assert.equal((await dealer.page('dealer-download&file=../../config.php')).status,404,'Download-IDs erlauben keine Dateipfade');
  assert.equal((await dealer.page('dealer-download&file=unknown')).status,404);
+ assert.equal((await dealer.page('dealer-download&file=logos')).status,403,'Ohne Zustimmung darf auch ein angemeldeter Händler nicht herunterladen');
+ assert.equal((await dealer.call('dealer-download-accept',{accepted:false,version:'media-20261210-v1',language:'de'})).status,400);
+ assert.equal((await dealer.call('dealer-download-accept',{accepted:true,version:'old',language:'de'})).status,400);
+ assert.equal((await dealer.call('dealer-download-accept',{accepted:true,version:'media-20261210-v1',language:'de'},{headers:{'X-CSRF-Token':'wrong'}})).status,403);
+ assert.equal((await admin.call('dealer-download-accept',{accepted:true,version:'media-20261210-v1',language:'de'})).status,403);
+ assert.equal((await dealer.call('dealer-download-accept',{accepted:true,version:'media-20261210-v1',language:'de'})).status,200);
  assert.equal((await dealer.page('dealer-download&file=logos')).status,503,'Fehlende Originaldatei wird nicht als erfolgreicher Download ausgegeben');
  { // Approved dealers may edit only their own profile and company, never protected fields.
  const profile=(await dealer.call('dealer-profile')).body;const owned=profile.companies[0];
