@@ -5,6 +5,7 @@ require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/staff-management.php';
 require_once __DIR__ . '/newsletter.php';
 require_once __DIR__ . '/dealer-profile.php';
+require_once __DIR__ . '/dealer-company-changes.php';
 require_once __DIR__ . '/dealer-geocoding.php';
 
 function reply(int $status, array $data): never {
@@ -128,6 +129,7 @@ function run(array $config): never {
             'user'=>public_user($user),
             'staffManagement'=>staff_management_snapshot($db,$config,$user),
             'dealers'=>array_map(__NAMESPACE__.'\\dealer_address_fields',$db->query('SELECT id,source_system,source_id,dealer_number,company_name,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude,status,finder_status FROM sd_dealer ORDER BY company_name')->fetchAll()),
+            'companyChanges'=>dealer_company_changes($db),
             'memberships'=>$db->query('SELECT m.id,m.dealer_id,m.user_id,m.status,m.position,m.phone,u.first_name,u.last_name,u.email,u.status AS user_status FROM sd_dealer_memberships m JOIN sd_users u ON u.id=m.user_id ORDER BY m.requested_at DESC')->fetchAll(),
             'extraInvitations'=>$db->query("SELECT i.id,i.email,i.expires_at,o.status AS mail_status FROM sd_dealer_invitations i JOIN sd_dealer d ON d.id=i.dealer_id LEFT JOIN sd_mail_outbox o ON o.deduplication_key=CONCAT('dealer-invitation-',i.id) WHERE d.source_system='smartdock-internal' AND d.source_id='extra-access' AND i.consumed_at IS NULL AND i.revoked_at IS NULL ORDER BY i.created_at DESC")->fetchAll(),
             'requests'=>$db->query("SELECT r.*,u.email FROM sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id ORDER BY r.created_at DESC")->fetchAll(),
@@ -137,6 +139,7 @@ function run(array $config): never {
             'newsletterStatus'=>$db->query("SELECT status,COUNT(*) AS count FROM sd_newsletter_subscribers WHERE status IN ('pending','confirmed') GROUP BY status")->fetchAll(),
         ]);
     }
+    if($action==='dealer-company-change-decision')dealer_company_change_decision($db,$config,$user,$data);
     if($action==='staff-invite'){staff_invite($db,$config,$user,$data);}
     if($action==='staff-delete'){staff_delete($db,$config,$user,$data);}
     if($action==='staff-revoke'){staff_revoke($db,$config,$user,$data);}
