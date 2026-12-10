@@ -181,6 +181,7 @@ try{
  const preservedPoint=(await admin.call('admin')).body.dealers.find(d=>d.id===1);
  assert.equal(preservedPoint.latitude,manualPoint.latitude,'Company edit preserves separately managed latitude');
  assert.equal(preservedPoint.longitude,manualPoint.longitude,'Company edit preserves separately managed longitude');
+ assert.equal((await admin.call('dealer-coordinates',{id:1,latitude:54,longitude:10})).status,200);
  assert.equal((await admin.call('finder-decision',{id:1,status:'approved'})).status,200);
 
  assert.equal((await admin.call('membership-delete',{id:1})).status,409,'Active dealer access cannot be deleted');
