@@ -1,3 +1,4 @@
+import {mountDealerProfile} from './dealer-profile.js?v=20261201request1';
 // Loaded only by the Hetzner test portal. All access decisions stay on the server.
 export async function connectDealerPortal(root,language){
  const messages={
@@ -35,7 +36,7 @@ export async function connectDealerPortal(root,language){
   if(!response.ok)throw Error(body.error||'SMARTDOCK: Anfrage fehlgeschlagen.');if(body.csrf)csrf=body.csrf;return body;
  }
  const session=await api('session');if(!root.isConnected)return;
- const previewNote=document.getElementById('preview-note');if(previewNote)previewNote.textContent=t[8];
+ const previewNote=document.getElementById('preview-note');if(previewNote){if(['smartdock.de','www.smartdock.de'].includes(location.hostname))previewNote.remove();else previewNote.textContent=t[8];}
  root.querySelectorAll('form button,#reset').forEach(button=>button.disabled=false);
  root.querySelector('.notice').hidden=true;
 
@@ -46,7 +47,7 @@ export async function connectDealerPortal(root,language){
   root.querySelector('.columns').hidden=true;root.querySelector('.page-hero h1').textContent=({de:'Willkommen im Händlerbereich',en:'Welcome to the dealer area',fr:'Bienvenue dans l’espace revendeurs',nl:'Welkom in het dealerportaal',es:'Bienvenido al área de distribuidores'})[language]||'Willkommen im Händlerbereich';
   result.classList.add('dealer-company-card');const p=document.createElement('p');p.className='dealer-company-name';p.textContent=data.companies.map(d=>d.company_name).join(' · ');result.replaceChildren(p);
   const logout=document.createElement('button');logout.type='button';logout.className='dealer-logout';logout.textContent=t[2];logout.addEventListener('click',async()=>{if(busy)return;busy=true;try{await api('logout',{});location.reload();}catch(error){p.textContent=error.message;busy=false;}});result.append(logout);
-  details.hidden=false;details.open=true;details.querySelector('summary').hidden=true;details.querySelector('.notice').hidden=true;details.querySelectorAll('.tile p').forEach(node=>node.hidden=true);employeeForm(data.companies,details);
+  details.hidden=false;details.open=true;details.querySelector('summary').hidden=true;details.querySelector('.notice').hidden=true;details.querySelectorAll('.tile p').forEach(node=>node.hidden=true);employeeForm(data.companies,details);await mountDealerProfile(root,language,api);
  }
  root.addEventListener('submit',async event=>{
   const form=event.target;

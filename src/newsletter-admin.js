@@ -25,7 +25,7 @@ export function mountNewsletter(node,api){
  node.addEventListener('change',async e=>{if(!e.target.matches('[data-image-upload]'))return;const file=e.target.files[0];if(!file)return;if(busy){e.target.value='';return;}if(file.size>5*1024*1024){message('Das Bild darf höchstens 5 MB groß sein.');e.target.value='';return;}busy=true;const field=e.target;field.disabled=true;message('Bild wird hochgeladen …');try{const data=new FormData();data.append('image',file);const result=await api('newsletter-upload',data);node.querySelector('[name="image_url"]').value=result.url;showImage(result.url);message('Bild hochgeladen. Speichere den Entwurf, um die Newsletter-Vorschau zu aktualisieren.');}catch(err){message(err.message);}finally{busy=false;field.disabled=false;field.value='';}});
  async function review(){
   preview=await api('newsletter-preview',{id:current.id});const box=node.querySelector('.newsletter-review');
-  box.innerHTML='<h3>Vorschau · '+label(group)+'</h3><p>'+preview.count+' Empfänger · newsletter@smartdock.de</p><iframe title="Newsletter-Vorschau" sandbox=""></iframe><div class="newsletter-actions"><button type="button" data-test '+(!state.testEnabled?'disabled':'')+'>Testnewsletter an alle aktiven Admins</button><button type="button" data-send class="primary-button" '+(!state.sendEnabled||!preview.count?'disabled':'')+'>An '+preview.count+' '+label(group)+' senden</button></div>';
+  box.innerHTML='<h3>Vorschau · '+label(group)+'</h3><p>'+preview.count+' Empfänger · newsletter@smartdock.de</p><iframe title="Newsletter-Vorschau" sandbox=""></iframe><div class="newsletter-actions"><button type="button" data-test '+(!state.testEnabled?'disabled':'')+'>Probenewsletter an alle aktiven Admins</button><button type="button" data-send class="primary-button" '+(!state.sendEnabled||!preview.count?'disabled':'')+'>An '+preview.count+' '+label(group)+' senden</button></div>';
   box.querySelector('iframe').srcdoc=preview.html;
  }
  node.addEventListener('input',()=>{preview=null;const box=node.querySelector('.newsletter-review');if(box)box.replaceChildren();});
@@ -48,7 +48,7 @@ export function mountNewsletter(node,api){
   const send=b.hasAttribute('data-send');
   if(send&&!window.confirm('Newsletter „'+JSON.parse(current.content_json).subject+'“ jetzt an '+preview.count+' '+label(group)+' senden?'))return;
   busy=true;b.disabled=true;
-  try{const result=await api(send?'newsletter-send':'newsletter-test',{id:current.id,fingerprint:preview.fingerprint});if(send){await refresh();message('Newsletter wurde einmalig in die Versandwarteschlange übernommen.');}else message('Testmail zum Versand an '+result.recipient+' übergeben.');}catch(err){message(err.message);}finally{busy=false;if(b.isConnected)b.disabled=false;}
+  try{const result=await api(send?'newsletter-send':'newsletter-test',{id:current.id,fingerprint:preview.fingerprint});if(send){await refresh();message('Newsletter wurde einmalig in die Versandwarteschlange übernommen.');}else message('Probe-Mail zum Versand an '+result.recipient+' übergeben.');}catch(err){message(err.message);}finally{busy=false;if(b.isConnected)b.disabled=false;}
  });
  node.innerHTML='<h2>Newsletterstudio</h2><p role="status">Wird geladen …</p>';
  refresh().catch(e=>message(e.message));

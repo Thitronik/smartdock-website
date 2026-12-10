@@ -11,6 +11,7 @@ const output=php(['backend/tests/security.test.php']);
 if(!output.includes('70 security checks passed.'))throw Error(output);
 console.log(output.trim());
 console.log('PHP syntax checks passed.');
+console.log(php(['backend/tests/geocoding.test.php']).trim());
 console.log(php(['backend/tests/newsletter.test.php']).trim());
 const cases=[];
 for(const country of Object.keys(countries))for(let bits=0;bits<128;bits++){

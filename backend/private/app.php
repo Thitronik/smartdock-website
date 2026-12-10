@@ -4,6 +4,8 @@ namespace Smartdock;
 require_once __DIR__ . '/security.php';
 require_once __DIR__ . '/staff-management.php';
 require_once __DIR__ . '/newsletter.php';
+require_once __DIR__ . '/dealer-profile.php';
+require_once __DIR__ . '/dealer-geocoding.php';
 
 function reply(int $status, array $data): never {
     http_response_code($status);
@@ -61,7 +63,7 @@ function run(array $config): never {
         bootstrap_request($config);
     }
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    $read = in_array($action, ['session', 'admin', 'dealer','finder','newsletter-admin'], true);
+    $read = in_array($action, ['session', 'admin', 'dealer','dealer-profile','finder','newsletter-admin'], true);
     if (($read && $method !== 'GET') || (!$read && $method !== 'POST')) reply(405, ['error' => 'Methode nicht erlaubt.']);
     $data = [];
     if (!$read) {
@@ -110,6 +112,10 @@ function run(array $config): never {
         if (!$companies) reply(403, ['error'=>'Kein freigeschalteter Händlerzugang.']);
         reply(200, ['companies'=>$companies]);
     }
+    if(in_array($action,['dealer-profile','dealer-profile-save','dealer-company-save'],true)) {
+        if(!$dealerPortal)reply(403,['error'=>'Bitte separat im Händlerbereich anmelden.']);
+        dealer_profile_route($db,$user,$action,$data,$config);
+    }
     if($action==='dealer-employee-invite')dealer_employee_invite($db,$config,$user,$data);
     require_staff($user);
     if(in_array($action,['newsletter-import','newsletter-subscriber-status','newsletter-upload','newsletter-admin','newsletter-save','newsletter-preview','newsletter-test','newsletter-send'],true))newsletter_route($db,$config,$user,$action,$data);
@@ -138,7 +144,8 @@ function run(array $config): never {
         try{approve_dealer_request($db,$config,$id,$user);$db->commit();}
         catch(\InvalidArgumentException $error){if($db->inTransaction())$db->rollBack();reply(400,['error'=>$error->getMessage()]);}
         catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
-        dispatch_mail($db,$config);reply(200,['ok'=>true]);
+        $geocoding=geocode_request_dealer($db,$config,$id,(int)$user['id']);
+        dispatch_mail($db,$config);reply(200,['ok'=>true,'geocoding'=>$geocoding]);
     }
     if($action==='dealer-request-number') {
         require_staff($user,['admin','approver']);
@@ -194,17 +201,56 @@ function run(array $config): never {
             try{$q=$db->prepare('INSERT INTO sd_dealer(company_name,dealer_number,original_address,street,house_number,postal_code,city,country_code,public_email,public_phone,website,latitude,longitude) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');$q->execute([...array_values($v),$lat,$lng]);$id=(int)$db->lastInsertId();queue_dealer_invitation($db,$config,$id,$inviteEmail,(int)$user['id']);audit($db,(int)$user['id'],'dealer.created','dealer',$id,[]);$db->commit();}
             catch(\InvalidArgumentException $e){if($db->inTransaction())$db->rollBack();reply(409,['error'=>$e->getMessage()]);}
             catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
-            dispatch_mail($db,$config);reply(200,['ok'=>true]);
+            $geocoding=geocode_dealer($db,$config,$id,(int)$user['id']);dispatch_mail($db,$config);reply(200,['ok'=>true,'geocoding'=>$geocoding]);
         }
         $db->beginTransaction();
         try {
-            $q=$db->prepare('SELECT id,dealer_number,original_address FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$existing=$q->fetch();if(!$existing){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            $q=$db->prepare('SELECT * FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$existing=$q->fetch();if(!$existing){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
             if($v['original_address']==='')$v['original_address']=$existing['original_address'];
             if(!array_key_exists('dealer_number',$data))$v['dealer_number']=$existing['dealer_number'];
+            $oldAddress=geocode_address($existing);$moved=geocode_address($v)!==$oldAddress;
+            if($moved&&$lat!==null&&$lng!==null&&(float)$lat===(float)$existing['latitude']&&(float)$lng===(float)$existing['longitude']){$lat=null;$lng=null;}
+            $coordinatesChanged=($lat===null)!==($existing['latitude']===null)||($lng===null)!==($existing['longitude']===null)||($lat!==null&&abs((float)$lat-(float)$existing['latitude'])>0.000001)||($lng!==null&&abs((float)$lng-(float)$existing['longitude'])>0.000001);
+            if($moved||$coordinatesChanged){$q=$db->prepare("UPDATE sd_dealer SET finder_status=IF(finder_status='approved','pending',finder_status) WHERE id=?");$q->execute([$id]);}
             $q=$db->prepare('UPDATE sd_dealer SET company_name=?,dealer_number=?,original_address=?,street=?,house_number=?,postal_code=?,city=?,country_code=?,public_email=?,public_phone=?,website=?,latitude=?,longitude=? WHERE id=?');
             $q->execute([...array_values($v),$lat,$lng,$id]);audit($db,(int)$user['id'],'dealer.updated','dealer',$id,['fields'=>array_keys($v)]);$db->commit();
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+        $geocoding=geocode_dealer($db,$config,$id,(int)$user['id']);reply(200,['ok'=>true,'geocoding'=>$geocoding]);
+    }
+    if(in_array($action,['dealer-delete','dealer-restore'],true)) {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$id)reply(400,['error'=>'Firma fehlt.']);
+        $db->beginTransaction();
+        try{
+            $q=$db->prepare('SELECT * FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$company=$q->fetch();
+            if(!$company||$company['source_system']==='smartdock-internal'){$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
+            if($action==='dealer-delete'){
+                $q=$db->prepare("UPDATE sd_dealer_memberships SET status='suspended',decided_at=UTC_TIMESTAMP(6),decided_by=? WHERE dealer_id=?");$q->execute([$user['id'],$id]);
+                $q=$db->prepare("UPDATE sd_dealer_invitations SET revoked_at=UTC_TIMESTAMP(6) WHERE dealer_id=? AND consumed_at IS NULL AND revoked_at IS NULL");$q->execute([$id]);
+                $q=$db->prepare("UPDATE sd_user_tokens SET revoked_at=UTC_TIMESTAMP(6) WHERE membership_id IN (SELECT id FROM sd_dealer_memberships WHERE dealer_id=?) AND consumed_at IS NULL AND revoked_at IS NULL");$q->execute([$id]);
+                $q=$db->prepare("UPDATE sd_dealer SET status='archived',finder_status='suspended' WHERE id=?");$q->execute([$id]);
+            }else{
+                $q=$db->prepare("UPDATE sd_dealer SET status='active',finder_status='unlisted' WHERE id=?");$q->execute([$id]);
+            }
+            audit($db,(int)$user['id'],$action==='dealer-delete'?'dealer.deleted':'dealer.restored','dealer',$id,[]);$db->commit();
+        }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
         reply(200,['ok'=>true]);
+    }
+    if($action==='dealer-request-company') {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        if(!$id)reply(400,['error'=>'Anfrage fehlt.']);
+        $db->beginTransaction();
+        try{
+            $q=$db->prepare("SELECT r.*,u.email,m.dealer_id,m.status AS member_status,d.source_system FROM sd_dealer_access_requests r JOIN sd_users u ON u.id=r.user_id JOIN sd_dealer_memberships m ON m.id=r.membership_id JOIN sd_dealer d ON d.id=m.dealer_id WHERE r.id=? AND u.login_realm='dealer' FOR UPDATE");$q->execute([$id]);$r=$q->fetch();
+            if(!$r||$r['status']!=='approved'||$r['member_status']!=='approved'||$r['source_system']!=='smartdock-internal'||trim($r['company_name'])===''){$db->rollBack();reply(409,['error'=>'Nur bereits freigegebene weitere Zugänge mit Firmenanfrage können übernommen werden.']);}
+            $dealerId=dealer_company_for_request($db,$r);
+            $q=$db->prepare('UPDATE sd_dealer_memberships SET dealer_id=? WHERE id=?');$q->execute([$dealerId,$r['membership_id']]);
+            audit($db,(int)$user['id'],'dealer.request_company_repaired','membership',(int)$r['membership_id'],['dealer_id'=>$dealerId]);$db->commit();
+        }catch(\InvalidArgumentException $e){if($db->inTransaction())$db->rollBack();reply(400,['error'=>$e->getMessage()]);}
+        catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
+        $geocoding=geocode_request_dealer($db,$config,$id,(int)$user['id']);reply(200,['ok'=>true,'geocoding'=>$geocoding]);
     }
     if($action==='membership-delete') {
         require_staff($user,['admin','approver']);
@@ -258,15 +304,21 @@ function run(array $config): never {
         reply(200,['ok'=>true]);
     }
     if($action==='mail-retry') {require_staff($user,['admin']);dispatch_mail($db,$config);reply(200,['ok'=>true]);}
+    if($action==='dealer-geocode') {
+        require_staff($user,['admin','approver']);
+        $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id)reply(400,['error'=>'Firma fehlt.']);
+        $result=geocode_dealer($db,$config,$id,(int)$user['id'],true);reply(200,['ok'=>true,'geocoding'=>$result]);
+    }
     if ($action === 'finder-decision') {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$status=$data['status'] ?? '';
         if (!$id || !in_array($status,['approved','unlisted','suspended'],true)) reply(400,['error'=>'Ungültige Kartenfreigabe.']);
         $db->beginTransaction();
         try {
-            $q=$db->prepare('SELECT id,finder_status,source_system FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$old=$q->fetch();
+            $q=$db->prepare('SELECT id,finder_status,source_system,status,latitude,longitude FROM sd_dealer WHERE id=? FOR UPDATE');$q->execute([$id]);$old=$q->fetch();
             if (!$old) {$db->rollBack();reply(404,['error'=>'Firma nicht gefunden.']);}
             if($old['source_system']==='smartdock-internal'){$db->rollBack();reply(409,['error'=>'Weitere Zugänge können nicht im Händlerfinder veröffentlicht werden.']);}
+            if($old['status']!=='active'||($status==='approved'&&($old['latitude']===null||$old['longitude']===null))){$db->rollBack();reply(409,['error'=>'Vor der Händlerfinder-Freigabe bitte gültige Koordinaten ermitteln oder eintragen.']);}
             $q=$db->prepare("UPDATE sd_dealer SET finder_status=?,finder_approved_at=CASE WHEN ?='approved' THEN UTC_TIMESTAMP(6) ELSE NULL END,finder_approved_by=CASE WHEN ?='approved' THEN ? ELSE NULL END WHERE id=?");
             $q->execute([$status,$status,$status,$user['id'],$id]);audit($db,$user['id'],'dealer.finder','dealer',$id,['from'=>$old['finder_status'],'to'=>$status]);$db->commit();
         }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
