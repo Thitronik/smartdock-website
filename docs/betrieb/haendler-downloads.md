@@ -10,6 +10,7 @@ Kacheln sind mit „Under Development“ gekennzeichnet.
 Die bereitgestellten Originale liegen ausschließlich im privaten Hetzner-Verzeichnis
 `smartdock-private-live/dealer-downloads/` bzw. `smartdock-private-test/dealer-downloads/`:
 
+- `SMARTDOCK-Bilderpaket.zip` (8 Produktfotos, Renderings und Smartphone-Motive in Originalauflösung)
 - `SD_Logoset.zip`
 - `presenting_smartdock_FullHD.mp4`
 
@@ -67,3 +68,10 @@ auf weißem Grund mit 32px Innenabstand. Mobil folgen sie unter dem linksbündig
 Die HISWA-Datei wurde unverändert übernommen. Für METSTRADE wurde die im gelieferten EPS
 enthaltene 1920×504-Pixel-TIFF-Darstellung verlustfrei als PNG für Browser bereitgestellt.
 Die Darstellung wurde visuell geprüft. Texte sind in DE/EN/FR/NL/ES vorhanden.
+
+## Bilderpaket vom 11.12.2026
+
+Die acht bereitgestellten Originalbilder werden ohne Neuberechnung mit lesbaren ASCII-Dateinamen
+im ZIP gebündelt. Die Quelldateien auf dem Marketing-Laufwerk bleiben unverändert.
+Download-ID `images` nutzt dieselbe Sitzungs-, Freigabe- und Zustimmungsprüfung wie Logos und Video.
+Paket und Originale bleiben außerhalb von Webroot und Git; die Downloadkarte steht in allen fünf Sprachen bereit.

@@ -19,6 +19,7 @@ function dealer_download(\PDO $db,array $user,bool $dealerPortal,string $action=
     }
     $files=[
         'logos'=>['SD_Logoset.zip','application/zip'],
+        'images'=>['SMARTDOCK-Bilderpaket.zip','application/zip'],
         'presentation'=>['presenting_smartdock_FullHD.mp4','video/mp4'],
     ];
     $item=$files[(string)($_GET['file']??'')]??null;

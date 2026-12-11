@@ -1,3 +1,10 @@
+export const imagePackageCopy={
+ de:['Bilderpaket','8 SMARTDOCK Produktfotos, Renderings und Smartphone-Motive in Originalauflösung als ZIP-Datei.','Bilderpaket herunterladen'],
+ en:['Image package','8 SMARTDOCK product photos, renderings and smartphone images in original resolution as a ZIP file.','Download image package'],
+ fr:['Pack d’images','8 photos de produits, rendus et visuels de smartphone SMARTDOCK en résolution d’origine, au format ZIP.','Télécharger les images'],
+ nl:['Beeldpakket','8 SMARTDOCK-productfoto’s, renders en smartphonebeelden in originele resolutie als ZIP-bestand.','Beeldpakket downloaden'],
+ es:['Paquete de imágenes','8 fotografías de productos, renders e imágenes de smartphone SMARTDOCK en resolución original, en un archivo ZIP.','Descargar imágenes']
+};
 const translations={
  de:['Serviceunterlagen & Downloads','Zurück zum Händlerbereich','Logopaket','SMARTDOCK Logos für Web und Druck als ZIP-Datei.','Logopaket herunterladen','Präsentationsvideo','SMARTDOCK Präsentationsvideo für Displays und Websites in Full HD.','Video herunterladen','SMARTDOCK auf der boot Düsseldorf 2027','Besuche uns vom 23. bis 31. Januar 2027 auf der boot Düsseldorf. Wir freuen uns auf den Austausch mit dir.','Halle 10 · Stand A 59','Offizielle Messeinformationen','News & Termine'],
  en:['Service documents & downloads','Back to the dealer area','Logo package','SMARTDOCK logos for web and print as a ZIP file.','Download logo package','Presentation video','SMARTDOCK presentation video for displays and websites in Full HD.','Download video','SMARTDOCK at boot Düsseldorf 2027','Visit us at boot Düsseldorf from 23 to 31 January 2027. We look forward to meeting you.','Hall 10 · Stand A 59','Official show information','News & events'],
@@ -44,7 +51,8 @@ export function mountDealerResources(root,details,language,api){
   const consentText=document.createElement('span');consentText.textContent=terms[8];consent.append(checkbox,consentText);conditions.append(consent);content.append(conditions);
   const feedback=document.createElement('p');feedback.className='download-status';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');conditions.append(feedback);
   const cards=document.createElement('div');cards.className='download-grid';
-  for(const [id,title,description,label,type] of [['logos',t[2],t[3],t[4],'ZIP'],['presentation',t[5],t[6],t[7],'MP4 · Full HD']]){
+  const images=imagePackageCopy[language]||imagePackageCopy.de;
+  for(const [id,title,description,label,type] of [['logos',t[2],t[3],t[4],'ZIP'],['presentation',t[5],t[6],t[7],'MP4 · Full HD'],['images',...images,'ZIP · 8']]){
    const card=document.createElement('article');card.className='card resource-card';
    card.innerHTML=`<p class="kicker">${type}</p><h2>${title}</h2><p>${description}</p><button type="button" class="resource-download" data-download="${id}" disabled>${label} ↓</button>`;cards.append(card);
   }

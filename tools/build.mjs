@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const PAGES_BASE = '/smartdock-website';
-const RELEASE = '20261211events1';
+const RELEASE = '20261211images1';
 const TEXT = /\.(html|js|css|json)$/;
 
 export function validateBase(base) {
