@@ -39,7 +39,7 @@ test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle histo
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
   assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 138);
-  assert.equal(root.size, 257);
+  assert.equal(root.size, 258);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261210terms1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261211news1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
