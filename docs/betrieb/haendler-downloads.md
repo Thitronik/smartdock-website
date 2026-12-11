@@ -52,3 +52,18 @@ Bei inhaltlichen Änderungen müssen `DOWNLOAD_TERMS_VERSION` und
 Die Texte sind ein für diesen Auftrag formulierter Nutzungsrahmen, keine neu vom Händlerbund
 gelieferten Rechtstexte. Redaktionelle Grundlage für die ausdrücklich beschriebenen Nutzungsarten:
 [§ 31 UrhG](https://www.gesetze-im-internet.de/urhg/__31.html).
+
+## Weitere Messe-News 2027
+
+Am 11.12.2026 auf den offiziellen Veranstalterseiten geprüft:
+
+- HISWA te Water: 1.–5. September 2027, Bataviahaven Lelystad.
+  [Veranstalter](https://www.hiswatewater.nl/)
+- METSTRADE: 16.–18. November 2027, RAI Amsterdam.
+  [Veranstalter](https://www.metstrade.com/registration)
+
+Beide Karten enthalten keine unbekannten Standnummern. Die gelieferten Logos stehen rechts
+auf weißem Grund mit 32px Innenabstand. Mobil folgen sie unter dem linksbündigen Text.
+Die HISWA-Datei wurde unverändert übernommen. Für METSTRADE wurde die im gelieferten EPS
+enthaltene 1920×504-Pixel-TIFF-Darstellung verlustfrei als PNG für Browser bereitgestellt.
+Die Darstellung wurde visuell geprüft. Texte sind in DE/EN/FR/NL/ES vorhanden.
