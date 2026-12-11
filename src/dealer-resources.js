@@ -27,7 +27,8 @@ export function mountDealerResources(root,details,language,api){
  const back=document.createElement('a');back.className='dealer-back';back.href=url(base);back.textContent='← '+t[1];content.append(back);
  const article=document.createElement('article');article.className='card resource-card';
  if(section==='news'){
-  article.innerHTML=`<p class="kicker">23.–31.01.2027</p><h2>${t[8]}</h2><p>${t[9]}</p><p class="event-stand">${t[10]}</p><a href="https://www.boot.com/en/Exhibit/Information/Data_Facts" target="_blank" rel="noopener noreferrer">${t[11]} ↗</a>`;
+  article.classList.add('event-news');
+  article.innerHTML=`<div class="event-news-copy"><p class="kicker">23.–31.01.2027</p><h2>${t[8]}</h2><p>${t[9]}</p><p class="event-stand">${t[10]}</p><a href="https://www.boot.com/en/Exhibit/Information/Data_Facts" target="_blank" rel="noopener noreferrer">${t[11]} ↗</a></div><div class="event-news-media"><img src="${url('/media/dealer/boot-duesseldorf-2027.jpg')}" alt="boot Düsseldorf 2027 – We love water" width="898" height="1181" loading="lazy"></div>`;
   content.append(article);
  }else{
   const terms=downloadTerms[language]||downloadTerms.de;
