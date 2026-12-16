@@ -82,6 +82,7 @@
 .analytics-kpis article{background:#242a30;border:1px solid #343b44;border-radius:16px;padding:22px;text-align:left}
 .analytics-kpis span{display:block;color:#aab4bf;font-size:14px}.analytics-kpis strong{display:block;color:#bceb02;font-size:28px;margin-top:12px}
 .analytics-status,.analytics-empty{border:1px solid #414a33;background:#252b22;border-radius:12px;padding:16px}
+#analytics .analytics-empty{margin-top:32px;margin-bottom:24px}
 .analytics-weeks>div,.analytics-steps>div{display:grid;grid-template-columns:minmax(160px,1fr) 2fr 70px;gap:18px;align-items:center;margin:14px 0;text-align:left}
 .analytics-track{background:#2e353d;height:12px;border-radius:6px;overflow:hidden}.analytics-track i{display:block;height:100%;background:#bceb02;border-radius:6px}
 #analytics{text-align:left}#analytics h3{margin-top:32px}#analytics p{font-size:15px;line-height:1.7;color:#aab4bf}#analytics th{text-align:left}
