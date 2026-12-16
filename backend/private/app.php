@@ -128,7 +128,11 @@ function run(array $config): never {
     }
     if($action==='dealer-employee-invite')dealer_employee_invite($db,$config,$user,$data);
     require_staff($user);
-    if($action==='analytics-refresh'){analytics_refresh($config);reply(200,analytics_snapshot($config));}
+    if($action==='analytics-refresh'){
+        $force=($data['force']??false)===true;
+        if($force&&!rate_limit($config['state_directory'],'analytics-refresh-'.(int)$user['id'],time(),4))reply(429,['error'=>'Bitte einige Minuten warten. Es sind höchstens vier manuelle Aktualisierungen in 15 Minuten möglich.']);
+        analytics_refresh($config,$force);reply(200,analytics_snapshot($config));
+    }
     if($action==='analytics')reply(200,analytics_snapshot($config));
     if(in_array($action,['newsletter-import','newsletter-subscriber-status','newsletter-upload','newsletter-admin','newsletter-save','newsletter-preview','newsletter-test','newsletter-send'],true))newsletter_route($db,$config,$user,$action,$data);
     if ($action === 'admin') {

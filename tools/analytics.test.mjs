@@ -13,6 +13,18 @@ test('Statistikerfassung verlangt ausdrückliche Zustimmung und respektiert DNT/
  assert.equal(publicAnalyticsPath('/admin/'),false);
  assert.equal(publicAnalyticsPath('/konfigurator/'),true);
 });
+test('Manuelle Aktualisierung fordert neue Serverdaten an und bestätigt das Ergebnis',async()=>{
+ const handlers={},calls=[],status={textContent:''};
+ const root={innerHTML:'',addEventListener:(name,fn)=>handlers[name]=fn,querySelector:()=>status};
+ const data={currentWeek:'2026-12-14',report:{updated_at:'2026-12-16T12:00:00Z',weeks:{'2026-12-07':{visits:2}}},importStatus:{ok:true}};
+ mountAnalytics(root,async(action,body)=>{calls.push([action,body]);return data;});
+ await new Promise(resolve=>setImmediate(resolve));
+ const button={disabled:false,isConnected:true,textContent:''};
+ await handlers.click({target:{closest:()=>button}});
+ assert.deepEqual(calls.at(-1),['analytics-refresh',{force:true}]);
+ assert.match(status.textContent,/neu eingelesen/);assert.equal(button.disabled,false);
+ assert.match(root.innerHTML,/Aktuelle Daten einholen/);
+});
 test('Serverstatistik steht nach den Ergebnissen; Konfigurator startet mit aktueller Woche',async()=>{
  const handlers={};const root={innerHTML:'',addEventListener:(name,fn)=>handlers[name]=fn};
  mountAnalytics(root,async()=>({currentWeek:'2026-12-14',report:{updated_at:'2026-12-16T12:00:00Z',weeks:{'2026-10-26':{},'2026-12-07':{}}}}));
