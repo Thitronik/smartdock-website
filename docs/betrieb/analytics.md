@@ -22,9 +22,10 @@ gehen mit 0 Sekunden ein. Verweise werden auf Hostnamen reduziert.
 ## Automatik
 
 Separater privater CLI-Einstieg `analytics-worker.php`, unabhängig vom
-Mailversand. Geplanter Hetzner-Cron: montags 14:15 Uhr Europe/Berlin, nach
-der mittäglichen Rotation der Sonntagslogs. Zeitzone des Hosting-Schedulers
-bei Installation prüfen. Je Umgebung eigener privater Cache. Der erste
+Mailversand. Aktive Hetzner-Crons: `15 15 * * 1` für Test und `20 15 * * 1` für Live
+(Schedulerzeit), nach der mittäglichen Rotation der Sonntagslogs. Die Oberfläche
+weist die Scheduler-Zeitzone nicht aus; die Berichtswoche verwendet ausdrücklich
+Europe/Berlin. Je Umgebung eigener privater Cache. Der erste
 angemeldete Aufruf kann einen fehlenden Import ebenfalls anstoßen.
 Fehler ändern den Datenstand nicht; der Adminbereich zeigt den Importfehler.
 Ein fehlgeschlagener Import wird frühestens nach einer Stunde erneut versucht.
@@ -70,3 +71,21 @@ und die Syntaxprüfung bestehen. Keine MariaDB-Migration erforderlich.
 Vor Veröffentlichung aktuelle öffentliche Pakete und private PHP-Einstiege
 sichern. Zusätzliche aktuelle ACU-Inhalte der Live-Pakete erhalten; gezielte
 Hook-Änderung statt Austausch gegen den älteren Quell-Export.
+
+## Veröffentlichung vom 16.12.2026
+
+Live und Test installiert, getrennte private Wochenjobs aktiv und jeweils
+einmal über die Hetzner-Oberfläche ausgeführt. Beide privaten Importstatusdateien
+melden `ok: true`. Live: 12:03:38 UTC, acht Berichtwochen. Letzte volle Woche
+07.–13.12.: 1.150 Besuche, 1.712 Inhaltsaufrufe und 19 Besuche mit
+Konfiguratoraufruf. Dies sind gefilterte Serverlogwerte, keine AWStats-Werte.
+
+Acht veröffentlichte öffentliche Ressourcen bytegleich mit den gezielt
+vorbereiteten Dateien verglichen. Nicht angemeldeter Statistikabruf und Import
+liefern HTTP 401; Ereignis ohne Zustimmung HTTP 400. Aktuelle ACU-Anpassungen
+in Live-Anwendungspaketen und Anleitungscache erhalten. Test-Einstiege behalten
+noindex und Vorschaukennzeichnung. Private PHP-Einstiege beider Umgebungen vor
+Änderung bytegleich mit dem Ausgang verglichen.
+
+Die angemeldete Sichtprüfung auf Live steht aus, weil die Adminsitzung abgelaufen
+ist. Es wurde kein Testkonto angelegt und keine Konfigurationsanfrage versendet.
