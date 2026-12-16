@@ -7,6 +7,7 @@ require_once __DIR__ . '/newsletter.php';
 require_once __DIR__ . '/dealer-profile.php';
 require_once __DIR__ . '/dealer-company-changes.php';
 require_once __DIR__ . '/dealer-geocoding.php';
+require_once __DIR__ . '/analytics.php';
 
 function reply(int $status, array $data): never {
     http_response_code($status);
@@ -64,7 +65,7 @@ function run(array $config): never {
         bootstrap_request($config);
     }
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-    $read = in_array($action, ['session', 'admin', 'dealer','dealer-profile','finder','newsletter-admin','dealer-download'], true);
+    $read = in_array($action, ['session', 'admin', 'analytics', 'dealer','dealer-profile','finder','newsletter-admin','dealer-download'], true);
     if (($read && $method !== 'GET') || (!$read && $method !== 'POST')) reply(405, ['error' => 'Methode nicht erlaubt.']);
     $data = [];
     if (!$read) {
@@ -86,6 +87,10 @@ function run(array $config): never {
     }
     $db = database($config);
     $user = current_user($db, $config);
+    if ($action === 'analytics-event') {
+        if($user)reply(202,['ok'=>true]); // Authenticated staff/dealer traffic is excluded.
+        analytics_event($config,$data);
+    }
     if ($action === 'session') {$_SESSION['public_form_started']??=time();reply(200, ['csrf' => $_SESSION['csrf'], 'user' => $user ? public_user($user) : null]);}
     if ($action === 'login') login($db, $config, $data, $dealerPortal);
     if ($action === 'dealer-request') dealer_request($db,$config,$data);
@@ -123,6 +128,8 @@ function run(array $config): never {
     }
     if($action==='dealer-employee-invite')dealer_employee_invite($db,$config,$user,$data);
     require_staff($user);
+    if($action==='analytics-refresh'){analytics_refresh($config);reply(200,analytics_snapshot($config));}
+    if($action==='analytics')reply(200,analytics_snapshot($config));
     if(in_array($action,['newsletter-import','newsletter-subscriber-status','newsletter-upload','newsletter-admin','newsletter-save','newsletter-preview','newsletter-test','newsletter-send'],true))newsletter_route($db,$config,$user,$action,$data);
     if ($action === 'admin') {
         reply(200, [

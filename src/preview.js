@@ -1,6 +1,7 @@
 /* Read-only public content snapshot. No requests to the original backend. */
 (() => {
   const originalFetch = window.fetch.bind(window);
+  if(['smartdock.de','www.smartdock.de','test.smartdock.de'].includes(location.hostname))void import('/assets/analytics-tracker.js?v=20261216analytics1').catch(()=>{});
   const testBackend=['test.smartdock.de','smartdock.de','www.smartdock.de'].includes(location.hostname);
   let submittedForm=null;
   if(testBackend) {
@@ -34,6 +35,7 @@
           const response=await originalFetch('/api/index.php?action='+actions[match[1]],{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':session.csrf},body:JSON.stringify({...data,language,sd_website:form?.querySelector('[name="sd_website"]')?.value||'',privacy:!!form?.querySelector('[data-sd-privacy]')})});
           if(!response.ok)return response;
           const accepted=await response.json();
+          if(match[1]==='configuration_requests')try{window.dispatchEvent(new Event('sd-config-submitted'));}catch{}
           const reference=match[1]==='configuration_requests'?{referenceNumber:accepted.id}:{};
           return new Response(JSON.stringify({...data,...accepted,...reference,preview:false}),{status:200,headers:{'Content-Type':'application/json'}});
         }catch{return new Response(JSON.stringify({message:'SMARTDOCK backend unavailable.'}),{status:503,headers:{'Content-Type':'application/json'}});}
