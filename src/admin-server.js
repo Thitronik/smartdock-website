@@ -1,4 +1,4 @@
-import {mountAnalytics} from './analytics-admin.js?v=20261216analytics1';
+import {mountAnalytics} from './analytics-admin.js?v=20261216analytics2';
 // The server decides access on every request; this UI never grants a role.
 import {mountNewsletter} from './newsletter-admin.js?v=20261201request1';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

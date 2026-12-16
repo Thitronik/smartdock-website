@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyticsAllowed,publicAnalyticsPath} from '../src/analytics-tracker.js';
-import {analyticsView,weeklyTotals} from '../src/analytics-admin.js';
+import {analyticsView,weeklyTotals,mountAnalytics} from '../src/analytics-admin.js';
 test('Statistikerfassung verlangt ausdrückliche Zustimmung und respektiert DNT/GPC',()=>{
  const storage=value=>({getItem:()=>JSON.stringify(value)});
  assert.equal(analyticsAllowed(storage(null),{}),false);
@@ -12,6 +12,15 @@ test('Statistikerfassung verlangt ausdrückliche Zustimmung und respektiert DNT/
  assert.equal(publicAnalyticsPath('/en/haendlerbereich/downloads/'),false);
  assert.equal(publicAnalyticsPath('/admin/'),false);
  assert.equal(publicAnalyticsPath('/konfigurator/'),true);
+});
+test('Serverstatistik steht nach den Ergebnissen; Konfigurator startet mit aktueller Woche',async()=>{
+ const handlers={};const root={innerHTML:'',addEventListener:(name,fn)=>handlers[name]=fn};
+ mountAnalytics(root,async()=>({currentWeek:'2026-12-14',report:{updated_at:'2026-12-16T12:00:00Z',weeks:{'2026-10-26':{},'2026-12-07':{}}}}));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.ok(root.innerHTML.indexOf('Serverstatistik:')>root.innerHTML.indexOf('Zugriffsquellen'));
+ handlers.change({target:{value:'configurator',matches:s=>s==='[data-analytics-mode]'}});
+ assert.match(root.innerHTML,/Kalenderwoche ab 14\.12\.2026/);
+ assert.match(root.innerHTML,/seit dem 16\.12\.2026/);
 });
 test('Analytics unterscheidet fehlende Daten, Nullwerte und technische Quellen',()=>{
  const empty=analyticsView({currentWeek:'2026-12-14'},'2026-12-07');assert.match(empty,/Fehlende Daten sind keine Nullbesuche/);
