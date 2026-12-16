@@ -93,6 +93,7 @@ function public_inquiry(\PDO $db,array $config,array $data,string $type): never 
         }
         $db->commit();
     }catch(\Throwable $error){if($db->inTransaction())$db->rollBack();throw $error;}
+    if($type==='configuration')$_SESSION['analytics_submit']=time();
     dispatch_mail($db,$config);reply(200,['ok'=>true,'id'=>$ref]);
 }
 function newsletter_consent(string $language): string {

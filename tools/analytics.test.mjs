@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {analyticsAllowed,publicAnalyticsPath} from '../src/analytics-tracker.js';
+import {analyticsView,weeklyTotals} from '../src/analytics-admin.js';
+test('Statistikerfassung verlangt ausdrückliche Zustimmung und respektiert DNT/GPC',()=>{
+ const storage=value=>({getItem:()=>JSON.stringify(value)});
+ assert.equal(analyticsAllowed(storage(null),{}),false);
+ assert.equal(analyticsAllowed(storage({accepted:true,type:'necessary'}),{}),false);
+ assert.equal(analyticsAllowed(storage({accepted:true,type:'all'}),{}),true);
+ assert.equal(analyticsAllowed(storage({accepted:true,type:'all'}),{doNotTrack:'1'}),false);
+ assert.equal(analyticsAllowed(storage({accepted:true,type:'all'}),{globalPrivacyControl:true}),false);
+ assert.equal(publicAnalyticsPath('/en/haendlerbereich/downloads/'),false);
+ assert.equal(publicAnalyticsPath('/admin/'),false);
+ assert.equal(publicAnalyticsPath('/konfigurator/'),true);
+});
+test('Analytics unterscheidet fehlende Daten, Nullwerte und technische Quellen',()=>{
+ const empty=analyticsView({currentWeek:'2026-12-14'},'2026-12-07');assert.match(empty,/Fehlende Daten sind keine Nullbesuche/);
+ const d={currentWeek:'2026-12-14',report:{updated_at:'2026-12-14T14:00:00Z',weeks:{'2026-12-07':{visits:2,visitors:1,pages:3,seconds:120,sources:{'<img src=x>':2}}}}};
+ const html=analyticsView(d,'2026-12-07');assert.match(html,/1,5/);assert.match(html,/60 s/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img/);
+ assert.deepEqual(weeklyTotals([{visits:2,pages:3,seconds:120},{visits:1,pages:1,seconds:0}]),{visits:3,pages:4,seconds:120,configurator:0});
+});
