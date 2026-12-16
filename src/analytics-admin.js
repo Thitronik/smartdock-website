@@ -10,10 +10,11 @@ export function analyticsView(data,week,mode='website',limit=10){
  const title=isConfig?'Konfigurator':'Website';
  let html=`<div class="analytics-heading"><div><p class="eyebrow">SMARTDOCK ANALYTICS</p><h2>${title}</h2><p>Kalenderwoche ab ${date(week)}. Zeitzone: Europe/Berlin.</p></div><div class="analytics-filters"><label>Ansicht<select data-analytics-mode><option value="website" ${!isConfig?'selected':''}>Website</option><option value="configurator" ${isConfig?'selected':''}>Konfigurator</option></select></label><label>Kalenderwoche<select data-analytics-week>${[...new Set([...keys,...Object.keys(journeys),data.currentWeek])].sort().reverse().map(w=>`<option value="${escape(w)}" ${w===week?'selected':''}>Ab ${date(w)}${w===data.currentWeek?' (laufend)':''}</option>`).join('')}</select></label></div></div>`;
  const updated=data.report?.updated_at;
- html+=`<p class="analytics-status">Serverstatistik: ${updated?new Date(updated).toLocaleString('de-DE'):'Noch kein erfolgreicher Import'}. Automatische Wochenaktualisierung montags ab 14 Uhr. Die laufende Woche kann unvollständig sein.</p>`;
+ const serverStatus=`<p class="analytics-status">Serverstatistik: ${updated?new Date(updated).toLocaleString('de-DE'):'Noch kein erfolgreicher Import'}. Automatische Wochenaktualisierung montags ab 14 Uhr. Die laufende Woche kann unvollständig sein.</p>`;
  if(data.importStatus?.ok===false)html+='<p class="analytics-status">Der letzte Serverlog-Import ist fehlgeschlagen. Vorhandene Zahlen bleiben mit ihrem ursprünglichen Datenstand sichtbar.</p>';
  if(!value)html+='<div class="analytics-empty">Für diesen Zeitraum liegen noch keine '+(isConfig?'zugestimmten Konfiguratorereignisse':'importierten Serverdaten')+' vor. Fehlende Daten sind keine Nullbesuche.</div>';
  if(isConfig){
+  html+='<p>Die detaillierte Konfiguratorauswertung läuft seit dem 16.12.2026. Frühere Schritte können nicht rückwirkend ermittelt werden. Erfasst werden nur zugestimmte Besuche; angemeldete Admins und Händler sind ausgeschlossen.</p>';
   const reached=journey?.steps||{},opened=reached.config_open||0;
   html+='<p>Erfasst werden nur Besuche mit Zustimmung zu optionalen Diensten. Ein Besuch kann mehrere Schritte erreichen; Herstellerzweige sind alternative Wege. Die Werte sind keine vollständige Besucherzählung.</p>';
   html+=cards([['Erfasste Besuche',opened],['Systemauswahl',reached.step2_system||0],['Händler gewählt',reached.dealer||0],['Anfrage versendet',reached.submitted||0]],!value);
@@ -29,13 +30,13 @@ export function analyticsView(data,week,mode='website',limit=10){
  }
  const sources=Object.entries((isConfig?journey:record)?.sources||{}).sort((a,b)=>b[1]-a[1]);
  html+='<div class="analytics-heading"><h3>Zugriffsquellen</h3><label>Einträge<select data-analytics-limit><option value="10" '+(limit===10?'selected':'')+'>Top 10</option><option value="100" '+(limit===100?'selected':'')+'>Top 100</option></select></label></div><p>Quelle des ersten erfassten Inhaltsaufrufs im Besuch. Ohne übermittelten Verweis bleibt die Herkunft unbekannt. Keine Liste einzelner Personen.</p><div class="table-scroll"><table><thead><tr><th>Quelle</th><th>Besuche</th></tr></thead><tbody>'+sources.slice(0,limit).map(([source,n])=>'<tr><td>'+escape(source)+'</td><td>'+count(n)+'</td></tr>').join('')+'</tbody></table></div>'+(sources.length?'':'<p>Für diesen Zeitraum keine Quellen verfügbar.</p>');
- return html;
+ return html+serverStatus;
 }
 function cards(values,empty){return '<div class="analytics-kpis">'+values.map(([label,n])=>'<article><span>'+label+'</span><strong>'+(empty?'–':typeof n==='number'?count(n):escape(n??'–'))+'</strong></article>').join('')+'</div>';}
 export function mountAnalytics(root,api){let data=null,week='',mode='website',limit=10,disposed=false;
  const render=()=>{if(!disposed&&data)root.innerHTML=analyticsView(data,week,mode,limit);};
  root.innerHTML='<h2>Analytics</h2><p role="status">Statistik wird geladen …</p>';
- root.addEventListener('change',event=>{const el=event.target;if(el.matches('[data-analytics-week]'))week=el.value;else if(el.matches('[data-analytics-mode]'))mode=el.value;else if(el.matches('[data-analytics-limit]'))limit=Number(el.value);else return;render();});
+ root.addEventListener('change',event=>{const el=event.target;if(el.matches('[data-analytics-week]'))week=el.value;else if(el.matches('[data-analytics-mode]')){mode=el.value;if(mode==='configurator')week=data.currentWeek;}else if(el.matches('[data-analytics-limit]'))limit=Number(el.value);else return;render();});
  api('analytics').then(async result=>{data=result.report?result:await api('analytics-refresh',{});week=Object.keys(data.report?.weeks||{}).filter(w=>w<data.currentWeek).sort().at(-1)||data.currentWeek;render();}).catch(error=>{if(!disposed)root.innerHTML='<h2>Analytics</h2><p role="status">'+escape(error.message)+'</p>';});
  return()=>{disposed=true;};
 }
