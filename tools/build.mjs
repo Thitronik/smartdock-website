@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('../', import.meta.url));
 export const PAGES_BASE = '/smartdock-website';
-const RELEASE = '20261216map1';
+const RELEASE = '20261216mobile1';
 const TEXT = /\.(html|js|css|json)$/;
 
 export function validateBase(base) {
@@ -100,6 +100,8 @@ export async function createOutput(base = '', {production=false} = {}) {
   for (const [name,bytes] of await readTree(path.join(ROOT,'vendor/pdfjs'))) add('assets/pdfjs/'+name,bytes);
   // Kleine lesbare Ergänzung zum übernommenen Position-Hold-Stylesheet.
   files.set('assets/positionhold.css', Buffer.concat([files.get('assets/positionhold.css'), Buffer.from('\n'), await readFile(path.join(ROOT, 'src/positionhold-motion.css'))]));
+  const mobileConfiguratorCss=await readFile(path.join(ROOT,'src/configurator-mobile.css'));
+  for(const name of ['assets/style.css','assets/positionhold.css'])files.set(name,Buffer.concat([files.get(name),Buffer.from('\n'),mobileConfiguratorCss]));
   for (const [name, bytes] of await readTree(path.join(ROOT, 'content'))) {
     if (!name.endsWith('.json')) throw new Error('In content sind nur JSON-Daten erlaubt.');
     const parsed = JSON.parse(bytes.toString('utf8'));
