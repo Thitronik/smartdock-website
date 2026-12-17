@@ -1,0 +1,2 @@
+# Compatibility for previously cached website bundles.
+RedirectMatch 302 ^/media/videos/(smartdock-presentation-(en-20260709|fr-20261113)(-h264)?|smartdock-presentation-20261112-h264)\.mp4$ https://thitronik-videoarchiv.nbg1.your-objectstorage.com/SMARTDOCK/website/smartdock-presentation-20261112-web.mp4

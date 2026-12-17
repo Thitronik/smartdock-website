@@ -39,7 +39,7 @@ test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle histo
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
   assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 138);
-  assert.equal(root.size, 264);
+  assert.equal(root.size, 265);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261217loop1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261217storage1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -556,19 +556,22 @@ test('Downloads bündeln Serviceunterlagen und verlangen eine ausdrückliche Zus
  assert.equal(DOWNLOAD_TERMS_VERSION,'media-20261210-v1');for(const lang of ['de','en','fr','nl','es'])assert.equal(downloadTerms[lang].length,11);
 });
 
-test('Alle Websitevideos zeigen dieselbe stumme Endlosschleife ohne Player', async () => {
+test('Präsentation kommt aus dem Videoarchiv und Header behält den Hafenclip', async () => {
   const {siteVideoProps,heroVideoProps}=await import('../src/site-video.js');
   for(const language of ['de','en','fr','nl','es',undefined]){
     const props=siteVideoProps(language);
-    assert.match(props.src,/smartdock-presentation-20261112-h264\.mp4$/);
+    assert.match(props.src,/smartdock-presentation-20261112-web\.mp4$/);
     for(const flag of ['autoPlay','muted','loop','playsInline','disablePictureInPicture','disableRemotePlayback'])assert.equal(props[flag],true,flag);
     assert.equal(props.controls,false);
     assert.equal(props.tabIndex,-1);
     let prevented=false;props.onContextMenu({preventDefault:()=>{prevented=true;}});assert.equal(prevented,true);
-    assert.equal(props.src,heroVideoProps().src);
+    assert.notEqual(props.src,heroVideoProps().src);
+    assert.match(heroVideoProps().src,/smartdock-home-720p-web\.mp4$/);
   }
   const files=await createOutput('/smartdock-website');
-  assert.match(files.get('assets/site-video.js').toString(),/\/smartdock-website\/media\/videos\//);
+  assert.ok(files.get('assets/site-video.js').toString().includes('https://thitronik-videoarchiv.nbg1.your-objectstorage.com/SMARTDOCK/website/'));
+  assert.ok(files.get('assets/site-video.js').toString().includes('/smartdock-website/media/videos/smartdock-home-720p-web.mp4'));
+  assert.ok(files.has('media/videos/.htaccess'));
   for(const name of ['assets/index-RRVGC1mK.js','assets/wipro-marine-app.js']){
     const app=files.get(name).toString();
     assert.ok(!app.includes('player.vimeo.com'));

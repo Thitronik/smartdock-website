@@ -1,40 +1,55 @@
-# Website-Videos ohne Vimeo
+# Website-Videos und zentrales Videoarchiv
 
-Stand: 17.12.2026, zweite Änderung. Ausgang: PR 111 / lokaler Commit ae4a5c8.
+Stand: 17.12.2026. Ausgang PR 112 / lokaler Commit e29e585.
 
-Alle eingebundenen Websitevideos verwenden jetzt dieselbe Präsentation:
-`presentingsmartdock_1920x1080_smartdock_20261112.mp4`. Das gilt für den
-Hintergrund oben und die Präsentation nach „Für Boote jeder Größe“ sowie für
-DE/EN/FR/NL/ES. Damit ersetzt der neue Auftrag die vorherige Motiv-/Sprachauswahl.
+## Motive und Auslieferung
 
-Die Videos starten automatisch, stumm und in Endlosschleife. Native
-Bedienelemente, Bild-in-Bild und Fernwiedergabe sind deaktiviert. Das Video ist
-nicht per Tab fokussierbar, hat keine Klickbedienung und öffnet kein Video-
-Kontextmenü. Die Darstellung bleibt oben flächig, unten vollständig sichtbar.
-Anwendungsinhalte, Formulare und geschützte Händlerdownloads bleiben unverändert.
+Der Header behält das bestätigte alte Hafen-/Yachtmotiv aus
+`Imagevideos/_Archiv/smartdock_home_video (1080p).mp4`. Die zwischenzeitliche
+Ersetzung durch die Präsentation wurde korrigiert. Das wiederhergestellte
+Full-HD-Original wurde bytegleich geprüft (13.547.564 Bytes). Für die laufende
+Website wird derselbe Clip als kleinere 720p-Webkopie ohne Tonspur verwendet:
+`/media/videos/smartdock-home-720p-web.mp4`, 4.272.165 Bytes. Motiv, Schnitt und
+Bildfrequenz bleiben erhalten; die Auflösung und Kompression sind angepasst.
+Das alte Original bleibt für zwischengespeicherte Einbindungen verfügbar.
 
-## Bereitstellung
+Nur die untere Section verwendet die neue Präsentation aus
+`presentingsmartdock_1920x1080_smartdock_20261112.mp4`, in allen fünf Sprachen.
+Sie kommt jetzt aus dem bereits bestehenden Hetzner-Projekt **Thitronik Video**,
+Bucket **thitronik-videoarchiv**, Standort Nürnberg, Unterordner **SMARTDOCK/website**:
 
-`src/site-video.js` enthält die gemeinsamen Eigenschaften. Der gezielte Eingriff
-im übernommenen Bündel entfernt die bisher ausdrücklich aktivierten Controls
-und deaktiviert Pointerereignisse. Der WiPro-Build übernimmt dieselbe Änderung.
-Lade-/Fehlerzustand reagiert weiterhin auf tatsächliche Videodaten.
+https://thitronik-videoarchiv.nbg1.your-objectstorage.com/SMARTDOCK/website/smartdock-presentation-20261112-web.mp4
 
-Das Original liegt unter Smartdock/Bilder, Videos/Video/Imagevideos/_Presenting SMARTDOCK
-in der Marketingablage und bleibt unverändert. Es enthält HEVC. Mit macOS
-avconvert Preset1920x1080 wurde eine browserkompatible H.264-Kopie mit Fast Start
-(moov vor mdat) erzeugt: 53.544.400 Bytes, Full HD.
+Die Full-HD-Webkopie hat 19.349.997 Bytes statt zuvor 53.544.400 Bytes. Beide
+Webkopien wurden mit H.264, CRF 25, begrenzter Spitzenbitrate und Fast Start
+(moov vor mdat) ohne Tonspur erzeugt. Die Originaldateien bleiben unverändert.
+Der Speicherumzug allein ist kein garantierter Geschwindigkeitsgewinn; die
+kleineren Dateien reduzieren zusätzlich die erforderliche Datenmenge.
 
-Öffentlicher Websitepfad: `/media/videos/smartdock-presentation-20261112-h264.mp4`.
-Die große Mediendatei wird separat auf Hetzner bereitgestellt und liegt nicht
-im öffentlichen Git. Neue Hostinginstallationen benötigen diese Datei zusätzlich
-zum Code. Bestehende ältere Medien werden nicht gelöscht.
+## Einbindung und Kompatibilität
 
-Release: `20261217loop1`. Aktuelle Livepakete gezielt gepatcht, um zusätzliche
-bestehende ACU-Inhalte zu erhalten. HTML-Einstiege erhalten nur die neue
-Versionskennung. Keine Änderung an Konto-, Versand- oder Datenbankfunktionen.
+`src/site-video.js` enthält die getrennten Quellen für Header und Präsentation.
+Beide starten automatisch, stumm und in Schleife, inline, ohne native Controls,
+Klickpause, Tab-Fokus, Bild-in-Bild oder Fernwiedergabe. Der WiPro-Build übernimmt
+dieselben Eigenschaften. Kein Vimeo-Aufruf und kein Eingriff in Formulare,
+Versand, Konten oder Datenbanken. Geschützte Händlerdownloads bleiben unverändert.
 
-Prüfung: 115 Tests, Root-/Pages-Build, 60 Redirectfälle und Syntax der gezielt
-angepassten Livepakete bestanden. Tests prüfen gemeinsame Datei in allen Sprachen,
-Autoplay, Mute, Loop, Inline, fehlende Controls, Fokus und Kontextmenübehandlung.
-Browser- und Veröffentlichungsnachweise stehen im zugehörigen PR.
+`public/media/videos/.htaccess` leitet die fünf bisherigen Präsentationsadressen
+auf das Videoarchiv um, damit zwischengespeicherte Pakete weiterhin funktionieren.
+Das alte Header-Original ist ausdrücklich von dieser Weiterleitung ausgenommen.
+Die neue Webkopie liegt separat im Object Storage und nicht im öffentlichen Git.
+Bei neuen Hostinginstallationen muss die lokale Header-Webkopie zusätzlich zum
+Code bereitgestellt werden. Bucket-Policy: nur GetObject auf die neue konkrete
+Marketingdatei ergänzt; bestehende Richtlinien erhalten, keine öffentlichen
+Schreibrechte oder Verzeichnisauflistung. Cache-Control: ein Jahr, immutable;
+Inhaltsänderungen benötigen daher einen neuen Dateinamen.
+
+## Veröffentlichung und Prüfung
+
+Release `20261217storage1`, gezielter Patch aktueller Livepakete mit erhaltenen
+zusätzlichen ACU-Inhalten. 115 Tests, Root-/Pages-Build, 60 Redirectfälle bestanden.
+Root-Vorschau sowie Live und Test: beide Motive laden, Header 1280 Pixel und
+Präsentation 1920 Pixel, readyState 4, ohne Controls und stumm. Alte Live-
+Präsentationsadresse liefert HTTP 302 zum neuen Ziel, Object Storage HTTP 200
+mit video/mp4 und Accept-Ranges. Endgültige Bereinigung und Widerruf des
+vorübergehenden Uploadzugangs werden nach Freigabe im PR dokumentiert.
