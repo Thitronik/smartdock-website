@@ -1,6 +1,6 @@
 import {mountAnalytics} from './analytics-admin.js?v=20261216analytics3';
 // The server decides access on every request; this UI never grants a role.
-import {mountNewsletter} from './newsletter-admin.js?v=20261217bold1';
+import {mountNewsletter} from './newsletter-admin.js?v=20261217save1';
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Legacy internal company containers retain their memberships, but are not real dealers.
 function internalDealer(d){return d.source_system==='smartdock-internal'||['Thitronik','SMARTDOCK Funktionstest'].includes(d.company_name)&&!d.public_email&&d.finder_status!=='approved';}
