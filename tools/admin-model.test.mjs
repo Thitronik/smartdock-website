@@ -143,6 +143,15 @@ test('Newsletter Fett lässt mitmarkierte Zeilenumbrüche außerhalb der Markier
  assert.equal(newsletterBold(multiple.text,multiple.start,multiple.end).text,'Eins\n\nZwei\n');
 });
 
+test('Probeversand zeigt Übergabe statt behaupteter Postfachzustellung und maskiert Inhalte',async()=>{
+ const {newsletterTestRows}=await import('../src/newsletter-admin.js');
+ const html=newsletterTestRows([{recipient_email:'<admin@example.test>',status:'sent',attempts:1,created_at:'2026-12-17'},{recipient_email:'admin@example.test',status:'failed',attempts:2,created_at:''}]);
+ assert.match(html,/An E-Mail-Server übergeben/);
+ assert.match(html,/Übergabe fehlgeschlagen/);
+ assert.match(html,/&lt;admin@example.test&gt;/);
+ assert.match(newsletterTestRows([]),/Noch keine Probenachrichten angelegt/);
+});
+
 test('Gespeicherte Newsletter zeigen eindeutige Bearbeitung und behalten ihre Zielgruppe',async()=>{
  const {newsletterCampaignRows}=await import('../src/newsletter-admin.js');
  const draft={id:17,audience:'all',status:'draft',content_json:JSON.stringify({subject:'Vorhandener Entwurf'}),recipient_count:0};
