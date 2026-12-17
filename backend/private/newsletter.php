@@ -78,15 +78,17 @@ function newsletter_recipients(\PDO $db,string $group): array {
     return newsletter_select_recipients($db->query("SELECT id,email,email_normalized,language,consented_at FROM sd_newsletter_subscribers WHERE status='confirmed' ORDER BY id")->fetchAll(),$dealers,$group);
 }
 function newsletter_content(array $data): array {
-    $out=[];
-    foreach(['subject'=>160,'title'=>160,'text'=>8000,'button_label'=>80,'button_url'=>1000,'image_url'=>1000] as $field=>$max){
+    $out=[];$labels=['subject'=>'Betreff','title'=>'Überschrift','text'=>'Nachricht','button_label'=>'Buttontext','button_url'=>'Buttonziel','image_url'=>'Bildadresse'];
+    foreach(['subject'=>160,'title'=>160,'text'=>8000,'button_label'=>160,'button_url'=>1000,'image_url'=>1000] as $field=>$max){
         $v=$data[$field]??'';
-        if(!is_string($v)||strlen($v)>$max||preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$v)||($field!=='text'&&strpbrk($v,"\r\n")!==false))throw new \InvalidArgumentException('Invalid newsletter content');
+        if(!is_string($v)||!preg_match('//u',$v))throw new \InvalidArgumentException('Bitte das Feld „'.$labels[$field].'“ prüfen.');
+        if(preg_match_all('/./us',$v)>$max)throw new \InvalidArgumentException($labels[$field].' darf höchstens '.$max.' Zeichen enthalten.');
+        if(preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/',$v)||($field!=='text'&&strpbrk($v,"\r\n")!==false))throw new \InvalidArgumentException('Bitte unzulässige Zeilenumbrüche oder Steuerzeichen im Feld „'.$labels[$field].'“ entfernen.');
         $out[$field]=trim($v);
     }
-    if(!$out['subject']||!$out['title']||!$out['text'])throw new \InvalidArgumentException('Required content');
-    foreach(['button_url','image_url'] as $f)if($out[$f]!==''&&(!filter_var($out[$f],FILTER_VALIDATE_URL)||parse_url($out[$f],PHP_URL_SCHEME)!=='https'||parse_url($out[$f],PHP_URL_USER)!==null))throw new \InvalidArgumentException('HTTPS URL required');
-    if((bool)$out['button_label']!==(bool)$out['button_url'])throw new \InvalidArgumentException('Button needs label and URL');
+    foreach(['subject','title','text'] as $field)if($out[$field]==='')throw new \InvalidArgumentException('Bitte das Feld „'.$labels[$field].'“ ausfüllen.');
+    foreach(['button_url','image_url'] as $f)if($out[$f]!==''&&(!filter_var($out[$f],FILTER_VALIDATE_URL)||parse_url($out[$f],PHP_URL_SCHEME)!=='https'||parse_url($out[$f],PHP_URL_USER)!==null))throw new \InvalidArgumentException('Bitte im Feld „'.$labels[$f].'“ eine vollständige HTTPS-Adresse eintragen.');
+    if((bool)$out['button_label']!==(bool)$out['button_url'])throw new \InvalidArgumentException('Bitte Buttontext und Buttonziel zusammen ausfüllen oder beide leer lassen.');
     return $out;
 }
 function newsletter_html(array $content,string $unsubscribe,array $config): string {
@@ -187,7 +189,7 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
     }
     if(!$ready)reply(503,['error'=>'Die Newsletter-Datenbankerweiterung ist noch nicht installiert.']);
     if($action==='newsletter-save'){
-        try{$content=newsletter_content($data);$group=$data['audience']??'';if(!in_array($group,['dealer','customer','all'],true))throw new \InvalidArgumentException();}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Betreff, Überschrift, Text und gültige HTTPS-Links prüfen.']);}
+        try{$content=newsletter_content($data);$group=$data['audience']??'';if(!in_array($group,['dealer','customer','all'],true))throw new \InvalidArgumentException('Bitte eine gültige Empfängergruppe auswählen.');}catch(\InvalidArgumentException $e){reply(400,['error'=>$e->getMessage()]);}
         $content['audience']=$group;$storedGroup=$group==='all'?'customer':$group;
         $id=(int)($data['id']??0);$json=json_encode($content,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         if($id){$q=$db->prepare("UPDATE sd_newsletter_campaigns SET content_json=?,audience=?,revision=revision+1 WHERE id=? AND revision=? AND status='draft'");$q->execute([$json,$storedGroup,$id,(int)($data['revision']??0)]);if(!$q->rowCount())reply(409,['error'=>'Entwurf wurde zwischenzeitlich geändert oder bereits versendet. Bitte neu öffnen.']);}

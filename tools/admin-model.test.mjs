@@ -133,3 +133,12 @@ test('Newsletter Fett formatiert nur die Auswahl und lässt sich zurücknehmen',
  assert.deepEqual(newsletterBold(formatted.text,formatted.start,formatted.end),{text:'Hallo Welt!',start:6,end:10});
  assert.deepEqual(newsletterBold('Hallo ',6,6),{text:'Hallo **Text**',start:8,end:12});
 });
+
+test('Newsletter Fett lässt mitmarkierte Zeilenumbrüche außerhalb der Markierung',async()=>{
+ const {newsletterBold}=await import('../src/newsletter-admin.js');
+ assert.equal(newsletterBold('Titel\nText',0,6).text,'**Titel**\nText');
+ assert.equal(newsletterBold('  Titel  \nText',0,10).text,'  **Titel**  \nText');
+ const multiple=newsletterBold('Eins\n\nZwei\n',0,11);
+ assert.equal(multiple.text,'**Eins**\n\n**Zwei**\n');
+ assert.equal(newsletterBold(multiple.text,multiple.start,multiple.end).text,'Eins\n\nZwei\n');
+});

@@ -74,3 +74,8 @@ expect(!str_contains(\Smartdock\newsletter_text_html('**<img src=x onerror=alert
 $pdf=\Smartdock\newsletter_pdf(newsletter_content(['subject'=>'Fett','title'=>'Fett','text'=>str_repeat("Normal **Fett** weiter.\n",200)]),'',['origin'=>'https://example.test']);
 expect(str_starts_with($pdf,'%PDF-'));
 echo "Newsletter bold formatting, escaping, plain text and multipage PDF passed.\n";
+
+$longButton=str_repeat('ä',92);
+expect(newsletter_content(['subject'=>'News','title'=>'News','text'=>'News','button_label'=>$longButton,'button_url'=>'https://example.test'])['button_label']===$longButton);
+try{newsletter_content(['subject'=>'News','title'=>'News','text'=>'News','button_label'=>str_repeat('x',161),'button_url'=>'https://example.test']);throw new RuntimeException('Long button accepted');}catch(InvalidArgumentException $e){expect(str_contains($e->getMessage(),'Buttontext'));expect(str_contains($e->getMessage(),'160'));}
+echo "Newsletter button text accepts 92 Unicode characters and reports the exact field limit.\n";
