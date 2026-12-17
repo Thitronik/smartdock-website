@@ -119,10 +119,15 @@ table{border-spacing:0;mso-table-lspace:0pt;mso-table-rspace:0pt}img{border:0;ou
 .sd-brand{background-color:#191c20!important;background-image:url($dark)!important}
 .sd-cta-text{color:#f4f5f6!important}
 }
-[data-ogsc] .sd-copy{color:#f4f5f6!important}[data-ogsc] .sd-link{color:#bceb02!important}
-[data-ogsb] .sd-content{background-color:#191c20!important;background-image:url($dark)!important}[data-ogsb] .sd-footer{background-color:#191c20!important;background-image:url($dark)!important}
-[data-ogsb] .sd-brand{background-color:#191c20!important;background-image:url($dark)!important}
-[data-ogsc] .sd-cta-text{color:#f4f5f6!important}
+/* Outlook can mark either foreground or background changes. Apply each theme
+   as a complete pair, including attributes placed on the element itself. */
+[data-ogsc] .sd-page,[data-ogsb] .sd-page,.sd-page[data-ogsc],.sd-page[data-ogsb],
+[data-ogsc] .sd-content,[data-ogsb] .sd-content,.sd-content[data-ogsc],.sd-content[data-ogsb],
+[data-ogsc] .sd-footer,[data-ogsb] .sd-footer,.sd-footer[data-ogsc],.sd-footer[data-ogsb],
+[data-ogsc] .sd-brand,[data-ogsb] .sd-brand,.sd-brand[data-ogsc],.sd-brand[data-ogsb]{background-color:#191c20!important;background-image:url($dark)!important;color:#f4f5f6!important}
+[data-ogsc] .sd-copy,[data-ogsb] .sd-copy,.sd-copy[data-ogsc],.sd-copy[data-ogsb],
+[data-ogsc] .sd-cta-text,[data-ogsb] .sd-cta-text,.sd-cta-text[data-ogsc],.sd-cta-text[data-ogsb]{color:#f4f5f6!important}
+[data-ogsc] .sd-link,[data-ogsb] .sd-link,.sd-link[data-ogsc],.sd-link[data-ogsb]{color:#bceb02!important}
 @media(max-width:600px){.sd-pad{padding:24px!important}.sd-title{font-size:25px!important;line-height:32px!important}}
 </style></head>
 <body class="sd-page" bgcolor="#ffffff" style="margin:0;padding:0;background-color:#ffffff;color:#1d1d1b;font-family:Arial,Helvetica,sans-serif">

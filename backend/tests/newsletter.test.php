@@ -19,6 +19,13 @@ expect(str_contains($html,'border="0" cellpadding="0" cellspacing="0"'));
 expect(preg_match('/<h1[^>]*style="[^"]*color:#1d1d1b/', $html)===1);
 expect(str_contains($html,'prefers-color-scheme:dark'));
 expect(str_contains($html,'https://example.test/media/newsletter-template/dark.png'));
+// Outlook may annotate only the background, or annotate the text itself.
+foreach(['[data-ogsc] .sd-copy','[data-ogsb] .sd-copy','.sd-copy[data-ogsc]','.sd-copy[data-ogsb]'] as $selector) {
+ expect(preg_match('/'.preg_quote($selector,'/').'[^{}]*\\{color:#f4f5f6!important\\}/',$html)===1);
+}
+foreach(['[data-ogsc] .sd-content','[data-ogsb] .sd-content'] as $selector) {
+ expect(preg_match('/'.preg_quote($selector,'/').'[^{}]*\\{background-color:#191c20!important;[^{}]*color:#f4f5f6!important\\}/',$html)===1);
+}
 $cta=newsletter_html(newsletter_content(['subject'=>'x','title'=>'x','text'=>'x','button_label'=>'Weiter','button_url'=>'https://example.test']), 'https://example.test/unsubscribe',['origin'=>'https://example.test']);
 expect(str_contains($cta,'class="sd-cta-text"'));
 expect(str_contains($cta,'background:transparent;border:2px solid #bceb02'));
