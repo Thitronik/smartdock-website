@@ -185,7 +185,8 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
         foreach($subscribers as &$s)$s['group']=newsletter_group($s['email'],$dealers);unset($s);
         $campaigns=$ready?$db->query("SELECT c.*, (SELECT COUNT(*) FROM sd_mail_outbox m WHERE m.campaign_id=c.id AND m.message_type='newsletter_campaign' AND m.status='sent') AS sent, (SELECT COUNT(*) FROM sd_mail_outbox m WHERE m.campaign_id=c.id AND m.message_type='newsletter_campaign' AND m.status='failed') AS failed, (SELECT COUNT(*) FROM sd_mail_outbox m WHERE m.campaign_id=c.id AND m.message_type='newsletter_campaign' AND m.status='cancelled') AS cancelled FROM sd_newsletter_campaigns c ORDER BY c.id DESC LIMIT 50")->fetchAll():[];
         foreach($campaigns as &$campaign)$campaign['audience']=newsletter_audience($campaign);unset($campaign);
-        reply(200,['subscribers'=>$subscribers,'campaigns'=>$campaigns,'ready'=>$ready,'sendEnabled'=>!empty($config['newsletter_send_enabled']),'testEnabled'=>!empty($config['newsletter_test_enabled']),'testRecipient'=>$config['newsletter_test_recipient']??$user['email'],'sender'=>'newsletter@smartdock.de']);
+        $testDeliveries=$db->query("SELECT id,recipient_email,status,attempts,created_at,sent_at,last_error FROM sd_mail_outbox WHERE message_type='newsletter_test' ORDER BY id DESC LIMIT 50")->fetchAll();
+        reply(200,['testDeliveries'=>$testDeliveries,'subscribers'=>$subscribers,'campaigns'=>$campaigns,'ready'=>$ready,'sendEnabled'=>!empty($config['newsletter_send_enabled']),'testEnabled'=>!empty($config['newsletter_test_enabled']),'testRecipient'=>$config['newsletter_test_recipient']??$user['email'],'sender'=>'newsletter@smartdock.de']);
     }
     if(!$ready)reply(503,['error'=>'Die Newsletter-Datenbankerweiterung ist noch nicht installiert.']);
     if($action==='newsletter-save'){
