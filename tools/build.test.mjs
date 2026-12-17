@@ -240,7 +240,7 @@ test('Verwaltungsvorschau veröffentlicht keine Backend- oder Importdateien',asy
  for(const hostname of ["thitronik.github.io","example.invalid"]){
  const root={innerHTML:""},styles=[];const context={URL,location:{hostname},document:{getElementById:()=>root,querySelector:()=>null,createElement:()=>({dataset:{}}),head:{append:link=>styles.push(link)}}};
  vm.runInNewContext(source+";mountAdminPortal();",context);
- assert.equal(styles[0].href,"https://thitronik.github.io/smartdock-website/assets/admin-portal.css?v=20261201request1");assert.match(root.innerHTML,/Zugang geschlossen/);assert.doesNotMatch(root.innerHTML,/<button|<form|<input|Beispieldaten öffnen/);
+ assert.equal(styles[0].href,"https://thitronik.github.io/smartdock-website/assets/admin-portal.css?v=20261217requests1");assert.match(root.innerHTML,/Zugang geschlossen/);assert.doesNotMatch(root.innerHTML,/<button|<form|<input|Beispieldaten öffnen/);
  }
  const files=await createOutput();assert.ok(files.has("admin/index.html"));assert.ok(!files.has("verwaltung/index.html"));
  });
@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261217storage1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261217requests1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -580,4 +580,20 @@ test('Präsentation kommt aus dem Videoarchiv und Header behält den Hafenclip',
     assert.ok(app.includes('background:"#191c20",pointerEvents:"none"'));
     assert.ok(app.includes('onLoadedData:()=>t(!0)'));
   }
+});
+
+test('Anfragelöschung sendet nur ausgewählte IDs und Referenzen nach Bestätigung',async()=>{
+ const source=await readFile(new URL('../src/admin-server.js',import.meta.url),'utf8');
+ const handler=source.slice(source.indexOf(' async function click(event)'),source.indexOf(' async function init()'));
+ async function run(selected,confirm){
+  const calls=[],notices=[];const button={dataset:{},disabled:false,hasAttribute:name=>name==='data-configuration-delete'};
+  const context={busy:false,disposed:false,event:{target:{closest:()=>button}},root:{querySelectorAll:()=>selected},window:{confirm:()=>confirm},api:async(action,data)=>{calls.push({action,data:JSON.parse(JSON.stringify(data))});return {deleted:selected.length};},load:async()=>{},notice:text=>notices.push(text),Number};
+  await vm.runInNewContext(handler+'\nclick(event)',context);return {calls,notices,busy:context.busy};
+ }
+ assert.equal((await run([],true)).calls.length,0);
+ const selected=[{dataset:{configurationSelect:'7',reference:'SD-1111-1111'}},{dataset:{configurationSelect:'9',reference:'SD-2222-2222'}}];
+ assert.equal((await run(selected,false)).calls.length,0);
+ const result=await run(selected,true);
+ assert.deepEqual(result.calls,[{action:'configuration-delete',data:{requests:[{id:7,reference:'SD-1111-1111'},{id:9,reference:'SD-2222-2222'}]}}]);
+ assert.equal(result.busy,false);assert.match(result.notices[0],/2 Konfigurationsanfragen gelöscht/);
 });

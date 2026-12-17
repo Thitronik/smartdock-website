@@ -180,6 +180,13 @@ function run(array $config): never {
         reply(200,['ok'=>true]);
     }
     if($action==='dealer-confirmation-resend'){dealer_confirmation_reminder($db,$config,$user,$data);}
+    if($action==='configuration-delete') {
+        require_staff($user,['admin']);
+        try{$deleted=delete_configuration_requests($db,(int)$user['id'],$data['requests']??null);}
+        catch(\InvalidArgumentException $e){reply(400,['error'=>$e->getMessage()]);}
+        catch(\DomainException $e){reply(409,['error'=>$e->getMessage()]);}
+        reply(200,['ok'=>true,'deleted'=>$deleted]);
+    }
     if($action==='configuration-status') {
         require_staff($user,['admin','approver']);
         $id=filter_var($data['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$status=$data['status']??'';
@@ -439,4 +446,30 @@ function require_staff(array $user,array $roles=['admin','approver']): void {
 }
 function audit(\PDO $db,int $userId,string $action,string $target,int $targetId,array $details): void {
     $q=$db->prepare('INSERT INTO sd_admin_audit_events(actor_user_id,action,target_type,target_id,details_json) VALUES(?,?,?,?,?)');$q->execute([$userId,$action,$target,$targetId,json_encode($details,JSON_THROW_ON_ERROR)]);
+}
+
+// Scoped administrative deletion: no query by name or broad date range.
+function delete_configuration_requests(\PDO $db,int $actorId,mixed $requests): int {
+    if(!is_array($requests)||!array_is_list($requests)||count($requests)<1||count($requests)>100)throw new \InvalidArgumentException('Bitte 1 bis 100 Anfragen auswählen.');
+    $selected=[];
+    foreach($requests as $request){
+        if(!is_array($request))throw new \InvalidArgumentException('Ungültige Anfrageauswahl.');
+        $id=filter_var($request['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
+        $reference=$request['reference']??null;
+        if(!$id||!is_string($reference)||!preg_match('/^SD-[0-9]{4}-[0-9]{4}$/D',$reference)||isset($selected[$id]))throw new \InvalidArgumentException('Ungültige Anfrageauswahl.');
+        $selected[$id]=$reference;
+    }
+    $ids=array_keys($selected);$slots=implode(',',array_fill(0,count($ids),'?'));
+    $db->beginTransaction();
+    try{
+        $q=$db->prepare('SELECT id,public_reference FROM sd_configuration_requests WHERE id IN ('.$slots.') FOR UPDATE');$q->execute($ids);$rows=$q->fetchAll();
+        if(count($rows)!==count($ids))throw new \DomainException('Die Auswahl hat sich geändert. Bitte die Liste neu laden.');
+        foreach($rows as $row)if($selected[(int)$row['id']]!==$row['public_reference'])throw new \DomainException('Die Anfragereferenz stimmt nicht mehr überein. Bitte die Liste neu laden.');
+        $q=$db->prepare('SELECT status FROM sd_mail_outbox WHERE configuration_request_id IN ('.$slots.') FOR UPDATE');$q->execute($ids);
+        foreach($q->fetchAll() as $mail)if($mail['status']==='processing')throw new \DomainException('Für eine ausgewählte Anfrage läuft gerade der Mailversand. Bitte kurz warten.');
+        $q=$db->prepare("UPDATE sd_mail_outbox SET status='cancelled',payload_encrypted=NULL,payload_json=NULL,locked_at=NULL,locked_by=NULL WHERE configuration_request_id IN (".$slots.") AND status IN ('queued','failed')");$q->execute($ids);
+        $q=$db->prepare('DELETE FROM sd_configuration_requests WHERE id IN ('.$slots.')');$q->execute($ids);
+        foreach($selected as $id=>$reference)audit($db,$actorId,'configuration.deleted','configuration',(int)$id,['reference'=>$reference]);
+        $db->commit();return count($selected);
+    }catch(\Throwable $e){if($db->inTransaction())$db->rollBack();throw $e;}
 }
