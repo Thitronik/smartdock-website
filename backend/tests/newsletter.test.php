@@ -65,3 +65,12 @@ expect(\Smartdock\newsletter_audience(['audience'=>'customer','content_json'=>'{
 expect(\Smartdock\newsletter_audience(['audience'=>'dealer','content_json'=>'{"subject":"existing draft"}'])==='dealer');
 expect(\Smartdock\newsletter_audience(['audience'=>'customer','content_json'=>'{"audience":"invalid"}'])==='customer');
 echo "Combined newsletter audience, deduplication and existing campaign compatibility passed.\n";
+
+expect(\Smartdock\newsletter_text_html('Hallo **Welt** & <script>')==='Hallo <strong style="font-weight:700">Welt</strong> &amp; &lt;script&gt;');
+expect(\Smartdock\newsletter_text_plain('Hallo **Welt**!')==='Hallo Welt!');
+expect(\Smartdock\newsletter_text_plain('Unfertig **Text')==='Unfertig **Text');
+expect(array_column(\Smartdock\newsletter_text_runs('**ÄÖÜ** normal **zwei**'),'bold')===[true,false,true]);
+expect(!str_contains(\Smartdock\newsletter_text_html('**<img src=x onerror=alert(1)>**'),'<img'));
+$pdf=\Smartdock\newsletter_pdf(newsletter_content(['subject'=>'Fett','title'=>'Fett','text'=>str_repeat("Normal **Fett** weiter.\n",200)]),'',['origin'=>'https://example.test']);
+expect(str_starts_with($pdf,'%PDF-'));
+echo "Newsletter bold formatting, escaping, plain text and multipage PDF passed.\n";

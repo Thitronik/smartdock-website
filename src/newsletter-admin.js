@@ -6,6 +6,11 @@ export function newsletterCsv(rows){
 export function newsletterEligible(rows,group){
  return [...new Map(rows.filter(s=>s.status==='confirmed'&&(group==='all'||s.group===group)).map(s=>[s.email.trim().toLowerCase(),s])).values()];
 }
+export function newsletterBold(text,start,end){
+ if(start>=2&&text.slice(start-2,start)==='**'&&text.slice(end,end+2)==='**')return {text:text.slice(0,start-2)+text.slice(start,end)+text.slice(end+2),start:start-2,end:end-2};
+ const selected=text.slice(start,end)||'Text';
+ return {text:text.slice(0,start)+'**'+selected+'**'+text.slice(end),start:start+2,end:start+2+selected.length};
+}
 export function mountNewsletter(node,api){
  let state=null,group='dealer',current=null,preview=null,busy=false;
  const label=g=>g==='all'?'Alle':g==='dealer'?'Händler':'Endkunden';
@@ -19,7 +24,7 @@ export function mountNewsletter(node,api){
   current=c;preview=null;if(c)group=c.audience;
   const v=c?JSON.parse(c.content_json):{subject:'Neuigkeiten von SMARTDOCK',title:'Neues für dich und dein Boot',text:'Hallo,\n\nhier findest du unsere aktuellen Neuigkeiten rund um SMARTDOCK.\n\nDein SMARTDOCK Team',button_label:'Mehr erfahren',button_url:'https://www.smartdock.de',image_url:''};
   const box=node.querySelector('.newsletter-editor');box.hidden=false;
-  box.innerHTML='<h3>Newsletter an '+label(group)+'</h3><p>'+eligible().length+' aktive Empfänger</p><button type="button" data-export>Gruppe als CSV exportieren</button><form id="newsletter-form">'+[['subject','Betreff'],['title','Überschrift'],['text','Nachricht'],['button_label','Buttontext (optional)'],['button_url','Buttonziel (HTTPS, optional)']].map(([k,l])=>'<label>'+l+(k==='text'?'<textarea name="text" rows="10" maxlength="8000" required>':'<input name="'+k+'" '+(['subject','title'].includes(k)?'required maxlength="160"':'maxlength="1000"')+' value="')+escape(v[k])+(k==='text'?'</textarea>':'">')+'</label>').join('')+'<label>Bild vom PC hochladen (optional)<input type="file" data-image-upload accept="image/jpeg,image/png,image/webp"></label><p>Empfohlen: 1.200 × 675 Pixel im Querformat (16:9). Bilder werden proportional auf maximal 1.200 Pixel Breite und 800 Pixel Höhe verkleinert, ohne Zuschnitt. JPG, PNG oder WebP · bis 5 MB. Das Bild ist nach dem Upload öffentlich abrufbar.</p><input type="hidden" name="image_url" value="'+escape(v.image_url)+'"><div data-image-preview></div><button type="button" data-remove-image>Bild entfernen</button><div class="newsletter-actions"><button class="primary-button" '+(!state.ready||c?.status==='queued'?'disabled':'')+'>Entwurf speichern und Vorschau</button><button type="button" data-close>Schließen</button></div></form><div class="newsletter-review"></div>';
+  box.innerHTML='<h3>Newsletter an '+label(group)+'</h3><p>'+eligible().length+' aktive Empfänger</p><button type="button" data-export>Gruppe als CSV exportieren</button><form id="newsletter-form"><div class="newsletter-actions"><button type="button" data-bold aria-label="Markierten Text fett hervorheben"><strong>Fett</strong></button></div><p>Text in der Nachricht markieren und „Fett“ wählen. Im Editor wird Fettdruck als **Text** angezeigt; die Vorschau zeigt die Formatierung.</p>'+[['subject','Betreff'],['title','Überschrift'],['text','Nachricht'],['button_label','Buttontext (optional)'],['button_url','Buttonziel (HTTPS, optional)']].map(([k,l])=>'<label>'+l+(k==='text'?'<textarea name="text" rows="10" maxlength="8000" required>':'<input name="'+k+'" '+(['subject','title'].includes(k)?'required maxlength="160"':'maxlength="1000"')+' value="')+escape(v[k])+(k==='text'?'</textarea>':'">')+'</label>').join('')+'<label>Bild vom PC hochladen (optional)<input type="file" data-image-upload accept="image/jpeg,image/png,image/webp"></label><p>Empfohlen: 1.200 × 675 Pixel im Querformat (16:9). Bilder werden proportional auf maximal 1.200 Pixel Breite und 800 Pixel Höhe verkleinert, ohne Zuschnitt. JPG, PNG oder WebP · bis 5 MB. Das Bild ist nach dem Upload öffentlich abrufbar.</p><input type="hidden" name="image_url" value="'+escape(v.image_url)+'"><div data-image-preview></div><button type="button" data-remove-image>Bild entfernen</button><div class="newsletter-actions"><button class="primary-button" '+(!state.ready||c?.status==='queued'?'disabled':'')+'>Entwurf speichern und Vorschau</button><button type="button" data-close>Schließen</button></div></form><div class="newsletter-review"></div>';
   showImage(v.image_url);
   if(c?.status==='queued')box.querySelectorAll('input,textarea').forEach(el=>el.disabled=true);
   box.scrollIntoView({behavior:'smooth',block:'start'});
@@ -42,6 +47,7 @@ export function mountNewsletter(node,api){
  });
  node.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b||busy)return;
+  if(b.hasAttribute('data-bold')){const field=node.querySelector('[name="text"]');if(field.disabled)return;const result=newsletterBold(field.value,field.selectionStart,field.selectionEnd);if(result.text.length>8000){message('Die Nachricht darf höchstens 8.000 Zeichen lang sein.');return;}field.value=result.text;field.focus();field.setSelectionRange(result.start,result.end);preview=null;node.querySelector('.newsletter-review').replaceChildren();return;}
   if(b.hasAttribute('data-remove-image')){node.querySelector('[name="image_url"]').value='';showImage('');preview=null;node.querySelector('.newsletter-review').replaceChildren();return;}
   if(b.dataset.group){group=b.dataset.group;editor();return;}
   if(b.dataset.campaign){editor(state.campaigns.find(c=>Number(c.id)===Number(b.dataset.campaign)));return;}

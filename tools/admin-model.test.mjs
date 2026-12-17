@@ -125,3 +125,11 @@ test('Newsletter Alle umfasst beide aktiven Gruppen genau einmal',async()=>{
  assert.equal(newsletterEligible(rows,'dealer').length,1);
  assert.equal(newsletterEligible(rows,'customer').length,1);
 });
+
+test('Newsletter Fett formatiert nur die Auswahl und lässt sich zurücknehmen',async()=>{
+ const {newsletterBold}=await import('../src/newsletter-admin.js');
+ const formatted=newsletterBold('Hallo Welt!',6,10);
+ assert.deepEqual(formatted,{text:'Hallo **Welt**!',start:8,end:12});
+ assert.deepEqual(newsletterBold(formatted.text,formatted.start,formatted.end),{text:'Hallo Welt!',start:6,end:10});
+ assert.deepEqual(newsletterBold('Hallo ',6,6),{text:'Hallo **Text**',start:8,end:12});
+});
