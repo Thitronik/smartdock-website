@@ -1,16 +1,20 @@
 // Public website copies are deployed separately from protected dealer downloads.
-export function siteVideoProps(language) {
-  const french = String(language || '').toLowerCase().split('-')[0] === 'fr';
+export function siteVideoProps() {
   return {
-    src: french ? '/media/videos/smartdock-presentation-fr-20261113-h264.mp4' : '/media/videos/smartdock-presentation-en-20260709-h264.mp4',
+    src: '/media/videos/smartdock-presentation-20261112-h264.mp4',
     autoPlay: true,
     muted: true,
     loop: true,
     playsInline: true,
-    preload: 'metadata'
+    controls: false,
+    disablePictureInPicture: true,
+    disableRemotePlayback: true,
+    tabIndex: -1,
+    preload: 'metadata',
+    onContextMenu: event => event.preventDefault()
   };
 }
 
 export function heroVideoProps() {
-  return {...siteVideoProps("en"), src:"/media/videos/smartdock-home-1080p.mp4"};
+  return siteVideoProps();
 }
