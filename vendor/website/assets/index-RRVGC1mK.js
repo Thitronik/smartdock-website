@@ -1,4 +1,4 @@
-import {siteVideoProps as sdSiteVideoProps,heroVideoProps as sdHeroVideoProps} from "./site-video.js?v=20261217video1";
+import {siteVideoProps as sdSiteVideoProps,heroVideoProps as sdHeroVideoProps} from "./site-video.js?v=20261217video2";
 import {dealerPosition as sdDealerPosition,attachDealerMapCamera as sdAttachDealerMapCamera} from "./dealer-map.js?v=20261201request1";
 import {createBooteArticle as sdCreateBooteArticle} from "./product-press.js?v=20261105press1";
 import {legalPage as sdLegalPage} from "./legal-pages.js?v=20261110legal1";

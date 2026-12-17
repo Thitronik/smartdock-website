@@ -2,7 +2,7 @@
 export function siteVideoProps(language) {
   const french = String(language || '').toLowerCase().split('-')[0] === 'fr';
   return {
-    src: french ? '/media/videos/smartdock-presentation-fr-20261113.mp4' : '/media/videos/smartdock-presentation-en-20260709.mp4',
+    src: french ? '/media/videos/smartdock-presentation-fr-20261113-h264.mp4' : '/media/videos/smartdock-presentation-en-20260709-h264.mp4',
     autoPlay: true,
     muted: true,
     loop: true,
