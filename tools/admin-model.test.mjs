@@ -117,3 +117,11 @@ test('Neue Firmen behalten ihre Mitarbeiter auch ohne Kartenfreigabe oder öffen
  const dealers=[{id:1,company_name:'Neue Werft',finder_status:'unlisted',public_email:''},{id:2,company_name:'SMARTDOCK Funktionstest',finder_status:'unlisted',public_email:''}];
  assert.equal(context.extra({dealer_id:1},dealers),false);assert.equal(context.extra({dealer_id:2},dealers),true);
 });
+
+test('Newsletter Alle umfasst beide aktiven Gruppen genau einmal',async()=>{
+ const {newsletterEligible}=await import('../src/newsletter-admin.js');
+ const rows=[{email:'dealer@example.test',group:'dealer',status:'confirmed'},{email:'customer@example.test',group:'customer',status:'confirmed'},{email:'DEALER@example.test',group:'dealer',status:'confirmed'},...['pending','blocked','unsubscribed'].map(status=>({email:status+'@example.test',group:'customer',status}))];
+ assert.equal(newsletterEligible(rows,'all').length,2);
+ assert.equal(newsletterEligible(rows,'dealer').length,1);
+ assert.equal(newsletterEligible(rows,'customer').length,1);
+});

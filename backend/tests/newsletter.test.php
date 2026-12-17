@@ -56,3 +56,12 @@ foreach(['Kundenbestätigung','Händlereinladung','Interne Konfigurationsanfrage
 $action=\Smartdock\transactional_mail_html(['origin'=>'https://example.test'],'Einladung','https://example.test/api/index.php?action=dealer-invitation&token='.str_repeat('a',64));
 expect(str_contains($action,'Händlerzugang einrichten'));expect(str_contains($action,'&amp;token='.str_repeat('a',64)));
 echo "Shared linked mail header and transactional template checks passed.\n";
+
+$contacts=[['id'=>1,'email'=>'sales@boat.example','status'=>'confirmed'],['id'=>2,'email'=>'person@example.test','status'=>'confirmed'],['id'=>3,'email'=>'SALES@BOAT.EXAMPLE','status'=>'confirmed'],['id'=>4,'email'=>'unsub@example.test','status'=>'unsubscribed'],['id'=>5,'email'=>'pending@example.test','status'=>'pending'],['id'=>6,'email'=>'blocked@example.test','status'=>'blocked']];
+expect(array_column(\Smartdock\newsletter_select_recipients($contacts,$dealers,'all'),'id')===[1,2]);
+expect(array_column(\Smartdock\newsletter_select_recipients($contacts,$dealers,'dealer'),'id')===[1]);
+expect(array_column(\Smartdock\newsletter_select_recipients($contacts,$dealers,'customer'),'id')===[2]);
+expect(\Smartdock\newsletter_audience(['audience'=>'customer','content_json'=>'{"audience":"all"}'])==='all');
+expect(\Smartdock\newsletter_audience(['audience'=>'dealer','content_json'=>'{"subject":"existing draft"}'])==='dealer');
+expect(\Smartdock\newsletter_audience(['audience'=>'customer','content_json'=>'{"audience":"invalid"}'])==='customer');
+echo "Combined newsletter audience, deduplication and existing campaign compatibility passed.\n";

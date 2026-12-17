@@ -55,9 +55,26 @@ function newsletter_group(string $email,array $dealers): string {
 function newsletter_dealer_addresses(\PDO $db): array {
     return $db->query("SELECT public_email,status,0 AS exact_only FROM sd_dealer WHERE status='active' UNION SELECT u.email AS public_email,d.status,1 AS exact_only FROM sd_users u JOIN sd_dealer_memberships m ON m.user_id=u.id JOIN sd_dealer d ON d.id=m.dealer_id WHERE m.status='approved' AND u.status='active' AND d.status='active' UNION SELECT i.email AS public_email,d.status,1 AS exact_only FROM sd_dealer_invitations i JOIN sd_dealer d ON d.id=i.dealer_id WHERE i.revoked_at IS NULL AND i.consumed_at IS NULL AND i.expires_at>UTC_TIMESTAMP(6) AND d.status='active'")->fetchAll();
 }
+// The existing enum remains compatible with older deployments. Combined audience
+// is stored in campaign content metadata; never inferred from recipient counts.
+function newsletter_audience(array $campaign): string {
+    $content=json_decode($campaign['content_json'],true,16,JSON_THROW_ON_ERROR);
+    return ($content['audience']??null)==='all'?'all':$campaign['audience'];
+}
+function newsletter_select_recipients(array $subscribers,array $dealers,string $group): array {
+    if(!in_array($group,['dealer','customer','all'],true))throw new \InvalidArgumentException('Invalid newsletter audience');
+    $selected=[];
+    foreach($subscribers as $subscriber){
+        if(($subscriber['status']??'confirmed')!=='confirmed')continue;
+        if($group!=='all'&&newsletter_group($subscriber['email'],$dealers)!==$group)continue;
+        $email=strtolower(trim($subscriber['email']));
+        if(!isset($selected[$email]))$selected[$email]=$subscriber;
+    }
+    return array_values($selected);
+}
 function newsletter_recipients(\PDO $db,string $group): array {
     $dealers=newsletter_dealer_addresses($db);
-    return array_values(array_filter($db->query("SELECT id,email,email_normalized,language,consented_at FROM sd_newsletter_subscribers WHERE status='confirmed' ORDER BY id")->fetchAll(),fn($s)=>newsletter_group($s['email'],$dealers)===$group));
+    return newsletter_select_recipients($db->query("SELECT id,email,email_normalized,language,consented_at FROM sd_newsletter_subscribers WHERE status='confirmed' ORDER BY id")->fetchAll(),$dealers,$group);
 }
 function newsletter_content(array $data): array {
     $out=[];
@@ -164,20 +181,22 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
         $subscribers=$db->query('SELECT email,status,created_at,language FROM sd_newsletter_subscribers ORDER BY email_normalized')->fetchAll();
         foreach($subscribers as &$s)$s['group']=newsletter_group($s['email'],$dealers);unset($s);
         $campaigns=$ready?$db->query("SELECT c.*, (SELECT COUNT(*) FROM sd_mail_outbox m WHERE m.campaign_id=c.id AND m.message_type='newsletter_campaign' AND m.status='sent') AS sent, (SELECT COUNT(*) FROM sd_mail_outbox m WHERE m.campaign_id=c.id AND m.message_type='newsletter_campaign' AND m.status='failed') AS failed, (SELECT COUNT(*) FROM sd_mail_outbox m WHERE m.campaign_id=c.id AND m.message_type='newsletter_campaign' AND m.status='cancelled') AS cancelled FROM sd_newsletter_campaigns c ORDER BY c.id DESC LIMIT 50")->fetchAll():[];
+        foreach($campaigns as &$campaign)$campaign['audience']=newsletter_audience($campaign);unset($campaign);
         reply(200,['subscribers'=>$subscribers,'campaigns'=>$campaigns,'ready'=>$ready,'sendEnabled'=>!empty($config['newsletter_send_enabled']),'testEnabled'=>!empty($config['newsletter_test_enabled']),'testRecipient'=>$config['newsletter_test_recipient']??$user['email'],'sender'=>'newsletter@smartdock.de']);
     }
     if(!$ready)reply(503,['error'=>'Die Newsletter-Datenbankerweiterung ist noch nicht installiert.']);
     if($action==='newsletter-save'){
-        try{$content=newsletter_content($data);$group=$data['audience']??'';if(!in_array($group,['dealer','customer'],true))throw new \InvalidArgumentException();}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Betreff, Überschrift, Text und gültige HTTPS-Links prüfen.']);}
+        try{$content=newsletter_content($data);$group=$data['audience']??'';if(!in_array($group,['dealer','customer','all'],true))throw new \InvalidArgumentException();}catch(\InvalidArgumentException){reply(400,['error'=>'Bitte Betreff, Überschrift, Text und gültige HTTPS-Links prüfen.']);}
+        $content['audience']=$group;$storedGroup=$group==='all'?'customer':$group;
         $id=(int)($data['id']??0);$json=json_encode($content,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
-        if($id){$q=$db->prepare("UPDATE sd_newsletter_campaigns SET content_json=?,audience=?,revision=revision+1 WHERE id=? AND revision=? AND status='draft'");$q->execute([$json,$group,$id,(int)($data['revision']??0)]);if(!$q->rowCount())reply(409,['error'=>'Entwurf wurde zwischenzeitlich geändert oder bereits versendet. Bitte neu öffnen.']);}
-        else{$q=$db->prepare('INSERT INTO sd_newsletter_campaigns(audience,content_json,created_by) VALUES(?,?,?)');$q->execute([$group,$json,$user['id']]);$id=(int)$db->lastInsertId();}
+        if($id){$q=$db->prepare("UPDATE sd_newsletter_campaigns SET content_json=?,audience=?,revision=revision+1 WHERE id=? AND revision=? AND status='draft'");$q->execute([$json,$storedGroup,$id,(int)($data['revision']??0)]);if(!$q->rowCount())reply(409,['error'=>'Entwurf wurde zwischenzeitlich geändert oder bereits versendet. Bitte neu öffnen.']);}
+        else{$q=$db->prepare('INSERT INTO sd_newsletter_campaigns(audience,content_json,created_by) VALUES(?,?,?)');$q->execute([$storedGroup,$json,$user['id']]);$id=(int)$db->lastInsertId();}
         reply(200,['id'=>$id]);
     }
     $id=(int)($data['id']??0);$q=$db->prepare('SELECT * FROM sd_newsletter_campaigns WHERE id=?');$q->execute([$id]);$campaign=$q->fetch();
     if(!$campaign)reply(404,['error'=>'Newsletter nicht gefunden.']);
     $content=json_decode($campaign['content_json'],true,16,JSON_THROW_ON_ERROR);
-    $recipients=newsletter_recipients($db,$campaign['audience']);
+    $recipients=newsletter_recipients($db,newsletter_audience($campaign));
     $fingerprint=hash_hmac('sha256',json_encode([$id,$campaign['revision'],array_column($recipients,'id')]),$config['rate_key']);
     if($action==='newsletter-preview')reply(200,['html'=>newsletter_html($content,'#newsletter-vorschau',$config),'count'=>count($recipients),'fingerprint'=>$fingerprint,'revision'=>(int)$campaign['revision']]);
     if(!in_array($action,['newsletter-test','newsletter-send'],true))reply(404,['error'=>'Aktion nicht gefunden.']);
@@ -198,7 +217,7 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
     try{
         $q=$db->prepare('SELECT * FROM sd_newsletter_campaigns WHERE id=? FOR UPDATE');$q->execute([$id]);$locked=$q->fetch();
         if($locked['status']!=='draft'){$db->commit();reply(200,['ok'=>true,'alreadyQueued'=>true]);}
-        $recipients=newsletter_recipients($db,$locked['audience']);
+        $recipients=newsletter_recipients($db,newsletter_audience($locked));
         $current=hash_hmac('sha256',json_encode([$id,$locked['revision'],array_column($recipients,'id')]),$config['rate_key']);
         if(!hash_equals($current,(string)($data['fingerprint']??''))){$db->rollBack();reply(409,['error'=>'Inhalt oder Empfängerliste haben sich geändert. Bitte Vorschau erneut öffnen.']);}
         if(!count($recipients)||count($recipients)>1000){$db->rollBack();reply(409,['error'=>'Versand ist für 1 bis 1.000 aktive Empfänger möglich.']);}
