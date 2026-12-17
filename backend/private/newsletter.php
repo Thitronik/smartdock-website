@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace Smartdock;
 require_once __DIR__.'/newsletter-pdf.php';
+require_once __DIR__.'/newsletter-format.php';
 require_once __DIR__.'/mail-template.php';
 require_once __DIR__.'/newsletter-enrollment.php';
 
@@ -95,7 +96,7 @@ function newsletter_html(array $content,string $unsubscribe,array $config): stri
     $title=$e($content['title']);
     // Repeat foreground/background pairs at the content cells and text elements.
     // Email clients can discard body styles or recolor only part of a table.
-    $text='<p class="sd-copy" style="margin:0 0 24px;color:#1d1d1b;font:16px/26px Arial,Helvetica,sans-serif">'.nl2br($e($content['text'])).'</p>';
+    $text='<p class="sd-copy" style="margin:0 0 24px;color:#1d1d1b;font:16px/26px Arial,Helvetica,sans-serif">'.newsletter_text_html($content['text']).'</p>';
     $image=$content['image_url']?'<img alt="" width="536" border="0" style="display:block;width:100%;max-width:536px;height:auto;border:0;margin:0 0 24px" src="'.$e($content['image_url']).'">':'';
     $button=$content['button_url']?'<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="border-collapse:separate;border:0"><tr><td class="sd-cta" style="background:transparent;border:2px solid #bceb02;border-radius:24px;text-align:center"><a class="sd-cta-text" href="'.$e($content['button_url']).'" style="display:inline-block;padding:12px 22px;border:0;border-radius:22px;color:#1d1d1b;font:700 16px/24px Arial,Helvetica,sans-serif;text-decoration:none">'.$e($content['button_label']).'</a></td></tr></table>':'';
     $footer=nl2br($e($config['newsletter_footer']??'SMARTDOCK · Thitronik GmbH'));
@@ -209,7 +210,7 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
         $testLink='';
         $attachment=newsletter_attachment($content,$testLink,$config);
         $db->beginTransaction();
-        try { foreach($recipients as $recipient)queue_mail($db,$config,'newsletter_test',$recipient,'[PROBE] '.$content['subject'],$content['text'],'newsletter-test-'.bin2hex(random_bytes(16)),null,null,[],$attachment,newsletter_html($content,$testLink,$config));
+        try { foreach($recipients as $recipient)queue_mail($db,$config,'newsletter_test',$recipient,'[PROBE] '.$content['subject'],newsletter_text_plain($content['text']),'newsletter-test-'.bin2hex(random_bytes(16)),null,null,[],$attachment,newsletter_html($content,$testLink,$config));
         $db->commit(); } catch (\Throwable $e) { $db->rollBack(); throw $e; }
         dispatch_mail($db,$config);reply(200,['ok'=>true,'recipient'=>implode(', ',$recipients)]);
     }
@@ -225,7 +226,7 @@ function newsletter_route(\PDO $db,array $config,array $user,string $action,arra
         foreach($recipients as $s){
             $token=bin2hex(random_bytes(32));$q=$db->prepare("INSERT INTO sd_newsletter_tokens(subscriber_id,purpose,token_hash,expires_at) VALUES(?,'unsubscribe',?,DATE_ADD(UTC_TIMESTAMP(6),INTERVAL 5 YEAR))");$q->execute([$s['id'],hash('sha256',$token,true)]);$tokenId=(int)$db->lastInsertId();
             $link=access_link($config,'newsletter-unsubscribe',$token);
-            queue_mail($db,$config,'newsletter_campaign',$s['email'],$content['subject'],$content['text']."\n\n".$content['button_url']."\n\n".$config['newsletter_footer']."\n\nNewsletter abmelden: ".$link,'newsletter-campaign-'.$id.'-'.$s['id'],null,null,['subscriber_id'=>$s['id'],'newsletter_token_id'=>$tokenId],newsletter_attachment($content,$link,$config),newsletter_html($content,$link,$config));
+            queue_mail($db,$config,'newsletter_campaign',$s['email'],$content['subject'],newsletter_text_plain($content['text'])."\n\n".$content['button_url']."\n\n".$config['newsletter_footer']."\n\nNewsletter abmelden: ".$link,'newsletter-campaign-'.$id.'-'.$s['id'],null,null,['subscriber_id'=>$s['id'],'newsletter_token_id'=>$tokenId],newsletter_attachment($content,$link,$config),newsletter_html($content,$link,$config));
             $q=$db->prepare('UPDATE sd_mail_outbox SET campaign_id=? WHERE deduplication_key=?');$q->execute([$id,'newsletter-campaign-'.$id.'-'.$s['id']]);
         }
         $q=$db->prepare("UPDATE sd_newsletter_campaigns SET status='queued',recipient_count=?,queued_at=UTC_TIMESTAMP(6) WHERE id=?");$q->execute([count($recipients),$id]);
