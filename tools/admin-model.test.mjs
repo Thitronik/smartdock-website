@@ -142,3 +142,13 @@ test('Newsletter Fett lässt mitmarkierte Zeilenumbrüche außerhalb der Markier
  assert.equal(multiple.text,'**Eins**\n\n**Zwei**\n');
  assert.equal(newsletterBold(multiple.text,multiple.start,multiple.end).text,'Eins\n\nZwei\n');
 });
+
+test('Gespeicherte Newsletter zeigen eindeutige Bearbeitung und behalten ihre Zielgruppe',async()=>{
+ const {newsletterCampaignRows}=await import('../src/newsletter-admin.js');
+ const draft={id:17,audience:'all',status:'draft',content_json:JSON.stringify({subject:'Vorhandener Entwurf'}),recipient_count:0};
+ const html=newsletterCampaignRows([draft,{...draft,id:18,audience:'dealer',status:'queued'}]);
+ assert.match(html,/data-campaign="17">Öffnen &amp; bearbeiten/);
+ assert.match(html,/<td>Alle<\/td><td>Entwurf/);
+ assert.match(html,/data-campaign="18">Ansehen/);
+ assert.match(html,/<td>Händler<\/td><td>Zum Versand übergeben/);
+});
