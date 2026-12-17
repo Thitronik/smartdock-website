@@ -240,7 +240,7 @@ test('Verwaltungsvorschau veröffentlicht keine Backend- oder Importdateien',asy
  for(const hostname of ["thitronik.github.io","example.invalid"]){
  const root={innerHTML:""},styles=[];const context={URL,location:{hostname},document:{getElementById:()=>root,querySelector:()=>null,createElement:()=>({dataset:{}}),head:{append:link=>styles.push(link)}}};
  vm.runInNewContext(source+";mountAdminPortal();",context);
- assert.equal(styles[0].href,"https://thitronik.github.io/smartdock-website/assets/admin-portal.css?v=20261217bold1");assert.match(root.innerHTML,/Zugang geschlossen/);assert.doesNotMatch(root.innerHTML,/<button|<form|<input|Beispieldaten öffnen/);
+ assert.equal(styles[0].href,"https://thitronik.github.io/smartdock-website/assets/admin-portal.css?v=20261217save1");assert.match(root.innerHTML,/Zugang geschlossen/);assert.doesNotMatch(root.innerHTML,/<button|<form|<input|Beispieldaten öffnen/);
  }
  const files=await createOutput();assert.ok(files.has("admin/index.html"));assert.ok(!files.has("verwaltung/index.html"));
  });
@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261217bold1'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261217save1'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -596,4 +596,19 @@ test('Anfragelöschung sendet nur ausgewählte IDs und Referenzen nach Bestätig
  const result=await run(selected,true);
  assert.deepEqual(result.calls,[{action:'configuration-delete',data:{requests:[{id:7,reference:'SD-1111-1111'},{id:9,reference:'SD-2222-2222'}]}}]);
  assert.equal(result.busy,false);assert.match(result.notices[0],/2 Konfigurationsanfragen gelöscht/);
+});
+
+test('Newsletter speichert Alle direkt und stellt den Button auch bei Fehlern wieder her',async()=>{
+ const source=await readFile(new URL('../src/newsletter-admin.js',import.meta.url),'utf8');
+ assert.match(source,/type="button" data-save/);
+ const start=source.indexOf(' async function save(form){');const end=source.indexOf(" node.addEventListener('click'",start);
+ async function run({valid=true,fail=false}={}){
+  const button={disabled:false,isConnected:true,textContent:'Entwurf speichern und Vorschau'},messages=[],calls=[];
+  const context={busy:false,group:'all',current:null,state:null,form:{reportValidity:()=>valid,querySelector:()=>button},FormData:class{*[Symbol.iterator](){yield ['subject','Newsletter'];}},api:async(action,data)=>{calls.push({action,data});if(fail)throw Error('Speichern fehlgeschlagen');return action==='newsletter-save'?{id:7}:{campaigns:[{id:7,audience:'all',revision:1}]};},message:text=>messages.push(text),review:async()=>calls.push({action:'preview'}),node:{querySelector:()=>({scrollIntoView:()=>{}})},Object,Number,Error};
+  await vm.runInNewContext(source.slice(start,end)+'\nsave(form)',context);
+  return {button,messages,calls,busy:context.busy};
+ }
+ const success=await run();assert.equal(success.calls[0].action,'newsletter-save');assert.equal(success.calls[0].data.audience,'all');assert.equal(success.calls[1].action,'newsletter-admin');assert.equal(success.calls[2].action,'preview');assert.equal(success.busy,false);assert.equal(success.button.disabled,false);assert.match(success.messages.at(-1),/Entwurf gespeichert/);
+ const invalid=await run({valid:false});assert.equal(invalid.calls.length,0);assert.match(invalid.messages[0],/Pflichtfelder/);
+ const failed=await run({fail:true});assert.equal(failed.button.disabled,false);assert.equal(failed.button.textContent,'Entwurf speichern und Vorschau');assert.equal(failed.messages.at(-1),'Speichern fehlgeschlagen');
 });
