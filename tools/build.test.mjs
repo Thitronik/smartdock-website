@@ -39,7 +39,7 @@ test('Der Build erzeugt beide Anwendungen, fünf Sprach-Einstiege und alle histo
   const root = await createOutput();
   const pages = await createOutput(PAGES_BASE);
   assert.equal([...root.keys()].filter(name => name.endsWith('.html')).length, 138);
-  assert.equal(root.size, 263);
+  assert.equal(root.size, 264);
   assert.equal(pages.size, root.size + 1);
   for (const language of ['', 'en/', 'fr/', 'nl/', 'es/']) {
     assert.ok(root.has(language + 'index.html'));
@@ -465,7 +465,7 @@ test('Admin-Release aktualisiert die gesamte Modul-Ladekette', async () => {
  const files=await createOutput();
  for(const name of ['admin/index.html','assets/index-RRVGC1mK.js','assets/admin-portal.js']) {
   const text=files.get(name).toString();
-  assert.ok(text.includes('?v=20261216analytics3'),name+' verwendet die neue Release-Adresse');
+  assert.ok(text.includes('?v=20261217video2'),name+' verwendet die neue Release-Adresse');
   assert.ok(!text.includes('?v=20261201request1'),name+' enthält keine alte Moduladresse');
  }
  assert.match(files.get('assets/admin-server.js').toString(),/Für den Händlerbereich freischalten/);
@@ -554,4 +554,27 @@ test('Downloads bündeln Serviceunterlagen und verlangen eine ausdrückliche Zus
  assert.match(ui,/dealer-download-accept/);assert.match(files.get('assets/dealer-portal.css').toString(),/grayscale\(1\)/);
  const {downloadTerms,DOWNLOAD_TERMS_VERSION}=await import('../src/dealer-resources.js');
  assert.equal(DOWNLOAD_TERMS_VERSION,'media-20261210-v1');for(const lang of ['de','en','fr','nl','es'])assert.equal(downloadTerms[lang].length,11);
+});
+
+test('Lokale Präsentationsvideos wählen FR nur für Französisch und bleiben mobil inline', async () => {
+  const {siteVideoProps} = await import('../src/site-video.js');
+  for (const language of ['fr','fr-FR','FR']) assert.match(siteVideoProps(language).src, /-fr-20261113-h264\.mp4$/);
+  for (const language of ['de','en','nl','es',undefined]) {
+    const props = siteVideoProps(language);
+    assert.match(props.src, /-en-20260709-h264\.mp4$/);
+    assert.equal(props.playsInline,true);
+    assert.equal(props.muted,true);
+    assert.equal(props.autoPlay,true);
+  }
+  const files = await createOutput('/smartdock-website');
+  assert.match(files.get('assets/site-video.js').toString(), /\/smartdock-website\/media\/videos\//);
+  const app = files.get('assets/index-RRVGC1mK.js').toString();
+  assert.ok(!app.includes('1208103894'));
+  assert.ok(!app.includes('player.vimeo.com'));
+  assert.ok(app.includes('...sdHeroVideoProps()'));
+  const {heroVideoProps}=await import('../src/site-video.js');
+  assert.match(heroVideoProps().src,/smartdock-home-1080p.mp4$/);
+  assert.equal(heroVideoProps().muted,true);
+  assert.ok(app.includes('...sdSiteVideoProps(sdVideoLanguage),key:sdVideoLanguage'));
+  assert.ok(app.includes('onLoadedData:()=>t(!0)'));
 });
