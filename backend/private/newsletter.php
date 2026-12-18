@@ -8,7 +8,9 @@ require_once __DIR__.'/newsletter-enrollment.php';
 
 function newsletter_settings(array $config): array {
     $path=__DIR__.'/newsletter-settings.php';
-    return is_file($path)?array_replace($config,require $path):$config;
+    $config=is_file($path)?array_replace($config,require $path):$config;
+    if(is_string($config['newsletter_footer']??null))$config['newsletter_footer']=str_ireplace('newsletter@smartdock.de','smartdock@thitronik.de',$config['newsletter_footer']);
+    return $config;
 }
 
 function newsletter_image_info(string $bytes): array {
